@@ -38,7 +38,7 @@ export const skemaReservasi = z.object({
   reservationIdLama: z.string().trim().max(200).optional(),
   perihal: z.string().trim().max(200).optional(),
   tujuan: z.string().trim().max(200).optional(),
-  sifat: z.enum([SIFAT.BIASA, SIFAT.RAHASIA]).optional()
+  sifat: z.enum([SIFAT.BIASA, SIFAT.TERBATAS, SIFAT.RAHASIA, SIFAT.SANGAT_RAHASIA]).optional()
 });
 
 export const skemaTersediaNomor = z.object({
@@ -46,7 +46,7 @@ export const skemaTersediaNomor = z.object({
   jenisId: z.string().trim().max(200).optional(),
   bidangKode: z.string().trim().max(40).optional(),
   tanggal: tanggalOpsional,
-  sifat: z.enum([SIFAT.BIASA, SIFAT.RAHASIA]).optional()
+  sifat: z.enum([SIFAT.BIASA, SIFAT.TERBATAS, SIFAT.RAHASIA, SIFAT.SANGAT_RAHASIA]).optional()
 });
 
 export const skemaBatal = z.object({
