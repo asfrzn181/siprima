@@ -170,8 +170,20 @@ export const STATUS_NOMOR = Object.freeze({
 
 export const SIFAT = Object.freeze({
   BIASA: 'biasa',
-  RAHASIA: 'rahasia'
+  TERBATAS: 'terbatas',
+  RAHASIA: 'rahasia',
+  SANGAT_RAHASIA: 'sangat_rahasia'
 });
+
+// Sifat yang memerlukan daftar bidang yang boleh melihat surat. Sifat lain
+// (biasa, terbatas) terlihat oleh semua bidang.
+export const SIFAT_PERLU_AKSES_BIDANG = Object.freeze([
+  'rahasia',
+  'sangat_rahasia'
+]);
+
+export const sifatPerluAksesBidang = (sifat) =>
+  SIFAT_PERLU_AKSES_BIDANG.includes(String(sifat || '').trim().toLowerCase());
 
 export const TANDA_TANGAN = Object.freeze(['TTE', 'BASAH']);
 export const GOLONGAN = Object.freeze(['SK', 'SE', 'LAINNYA']);

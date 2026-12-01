@@ -28,7 +28,7 @@
       <details id="filter-panel" class="filter-panel">
         <summary>Filter <span id="filter-count" class="filter-count"></span></summary>
         <form id="filter-form" class="filter-grid">
-          <label>Sifat<select name="sifat"><option value="semua">Semua</option><option value="biasa">Biasa</option><option value="rahasia">Rahasia</option></select></label>
+          <label>Sifat<select name="sifat"><option value="semua">Semua</option><option value="biasa">Biasa</option><option value="terbatas">Terbatas</option><option value="rahasia">Rahasia</option><option value="sangat_rahasia">Sangat Rahasia</option></select></label>
           <label>Status<select name="status"><option value="semua">Semua</option><option value="Baru">Baru</option><option value="Didisposisikan">Didisposisikan</option><option value="Selesai">Selesai</option></select></label>
           <label id="bidang-filter-wrap" hidden>Bidang<select name="bidang"><option value="semua">Semua bidang</option></select></label>
           <label>Terima mulai<input name="tglMulai" type="date"></label>
@@ -91,7 +91,7 @@
           <label>Nomor surat<input name="noSurat" maxlength="120" placeholder="Kode atau nama klasifikasi" required><span class="field-hint">Ketik kode klasifikasi untuk memilih dari master.</span></label>
           <label>Asal (pengirim)<input name="asal" maxlength="160" placeholder="Ketik kode atau nama instansi" autocomplete="off" required><span class="field-hint">Saran diambil dari master asal &amp; tujuan.</span></label>
           <label>Tujuan<input name="tujuan" maxlength="160" placeholder="Ketik kode atau nama instansi" autocomplete="off"><span class="field-hint">Saran diambil dari master asal &amp; tujuan.</span></label>
-          <label>Sifat<select name="sifat"><option value="biasa">Biasa</option><option value="rahasia">Rahasia</option></select></label>
+          <label>Sifat<select name="sifat"><option value="biasa">Biasa</option><option value="terbatas">Terbatas</option><option value="rahasia">Rahasia</option><option value="sangat_rahasia">Sangat Rahasia</option></select></label>
           <label class="wide">Perihal<input name="hal" maxlength="200" required></label>
           <label class="wide">Isi ringkas<textarea name="isiRingkas" rows="4" maxlength="2000" required></textarea></label>
           <fieldset id="access-fieldset" class="wide" hidden>

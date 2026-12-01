@@ -1,4 +1,4 @@
-import { AKSI_AUDIT, PAGINATION, PERAN, SIFAT, STATUS_MASUK } from '../constants/index.js';
+import { AKSI_AUDIT, PAGINATION, PERAN, SIFAT, STATUS_MASUK, sifatPerluAksesBidang } from '../constants/index.js';
 import { catatAudit } from '../repositories/audit.repository.js';
 import {
   buatSuratMasuk,
@@ -26,25 +26,27 @@ import { serialisasi } from '../utils/serialisasi.js';
 import { tanggalInput } from '../utils/tanggal.js';
 
 const modeUntuk = (profil, sifat) => {
+  const semua = [SIFAT.BIASA, SIFAT.TERBATAS, SIFAT.RAHASIA, SIFAT.SANGAT_RAHASIA];
   if (profil.role !== PERAN.BIDANG) return sifat === 'semua' ? ['semua'] : [sifat];
-  if (sifat === SIFAT.BIASA || sifat === SIFAT.RAHASIA) return [sifat];
-  return [SIFAT.BIASA, SIFAT.RAHASIA];
+  if (semua.includes(sifat)) return [sifat];
+  return semua;
 };
 
 const whereMode = (profil, mode, filter = {}) => {
   const daftar = [];
   const lingkup = lingkupData(profil);
   if (filter.status && filter.status !== 'semua') daftar.push(['status', '==', filter.status]);
-  if (mode === SIFAT.BIASA) daftar.push(['sifat', '==', SIFAT.BIASA]);
-  if (mode === SIFAT.RAHASIA) {
-    daftar.push(['sifat', '==', SIFAT.RAHASIA]);
+  if (mode !== 'semua' && mode !== SIFAT.BIASA && mode !== SIFAT.TERBATAS) {
+    daftar.push(['sifat', '==', mode]);
     if (adalahBidang(profil) && profil.bidang) {
       daftar.push(['aksesBidang', 'array-contains', profil.bidang]);
     }
+  } else if (mode !== 'semua') {
+    daftar.push(['sifat', '==', mode]);
   }
   if (!lingkup.semua) {
     if (!lingkup.bidang) return [['status', '==', '__TANPA_BIDANG__']];
-    if (mode !== SIFAT.RAHASIA) {
+    if (mode !== SIFAT.RAHASIA && mode !== SIFAT.SANGAT_RAHASIA) {
       daftar.push(['aksesBidang', 'array-contains', lingkup.bidang]);
     }
   } else if (filter.bidang && filter.bidang !== 'semua') {
@@ -135,7 +137,7 @@ export const ambilMasuk = async (id, profil) => {
 
 export const tambahMasuk = async (payload, profil) => {
   if (!bolehBuatSuratMasuk(profil)) throw galatAkses('Anda tidak berhak menambah surat masuk.');
-  if (payload.sifat === SIFAT.RAHASIA && payload.aksesBidang.length === 0) {
+  if (sifatPerluAksesBidang(payload.sifat) && payload.aksesBidang.length === 0) {
     throw new AppError(400, 'VALIDASI_GAGAL', 'Surat rahasia wajib memiliki minimal satu bidang akses.', [
       { field: 'aksesBidang', message: 'Pilih minimal satu bidang.' }
     ]);

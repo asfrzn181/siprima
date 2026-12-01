@@ -124,7 +124,7 @@ const renderBaris = () => {
       const sifatSel = document.createElement('td');
       sifatSel.dataset.label = 'Sifat';
       sifatSel.append(
-        badge(item.sifat === 'rahasia' ? 'Rahasia' : 'Biasa', item.sifat === 'rahasia' ? 'danger' : 'muted')
+        badge(item.sifat === 'sangat_rahasia' ? 'Sangat Rahasia' : item.sifat === 'rahasia' ? 'Rahasia' : item.sifat === 'terbatas' ? 'Terbatas' : 'Biasa', ['rahasia', 'sangat_rahasia'].includes(item.sifat) ? 'danger' : item.sifat === 'terbatas' ? 'warning' : 'muted')
       );
 
       const statusSel = document.createElement('td');
@@ -241,7 +241,7 @@ const bukaForm = (item = null, bacaSaja = false) => {
   form.elements.catatanDisposisi.value = item?.disposisi?.catatan || '';
   opsiBidang(document.querySelector('#access-options'), 'aksesBidang', item?.aksesBidang || []);
   opsiBidang(document.querySelector('#disposition-options'), 'tujuanBidang', tujuan);
-  document.querySelector('#access-fieldset').hidden = form.elements.sifat.value !== 'rahasia';
+  document.querySelector('#access-fieldset').hidden = !['rahasia', 'sangat_rahasia'].includes(form.elements.sifat.value);
   document.querySelector('#disposition-fieldset').hidden = !canEdit;
   setReadOnly(bacaSaja);
   formPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -317,7 +317,7 @@ formPanel.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') tutupForm();
 });
 form.elements.sifat.addEventListener('change', () => {
-  document.querySelector('#access-fieldset').hidden = form.elements.sifat.value !== 'rahasia';
+  document.querySelector('#access-fieldset').hidden = !['rahasia', 'sangat_rahasia'].includes(form.elements.sifat.value);
 });
 
 attachRowNavigation(body, (id, row) => {
@@ -421,8 +421,8 @@ form.addEventListener('submit', async (event) => {
   if (!data.noSurat || !data.asal || !data.hal || !data.isiRingkas) {
     return tampilError('Semua field surat wajib diisi.');
   }
-  if (data.sifat === 'rahasia' && !data.aksesBidang.length) {
-    return tampilError('Pilih minimal satu bidang untuk surat rahasia.');
+  if (['rahasia', 'sangat_rahasia'].includes(data.sifat) && !data.aksesBidang.length) {
+    return tampilError('Pilih minimal satu bidang untuk surat rahasia/sangat rahasia.');
   }
   const file = form.elements.scan.files[0];
   if (

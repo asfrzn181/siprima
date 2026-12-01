@@ -11,7 +11,7 @@ export const skemaPayloadSuratKeluar = z.object({
   tujuan: teks(200),
   hal: teks(200),
   isiRingkas: teks(2000),
-  sifat: z.enum([SIFAT.BIASA, SIFAT.RAHASIA]).default(SIFAT.BIASA),
+  sifat: z.enum([SIFAT.BIASA, SIFAT.TERBATAS, SIFAT.RAHASIA, SIFAT.SANGAT_RAHASIA]).default(SIFAT.BIASA),
   tandaTangan: z.enum(['TTE', 'BASAH']).default('BASAH'),
   aksesBidang: z.array(z.string().trim().max(40)).default([]),
   backdate: z.boolean().optional().default(false),
@@ -23,7 +23,7 @@ export const skemaUbahSuratKeluar = z.object({
   tujuan: teks(200).optional(),
   hal: teks(200).optional(),
   isiRingkas: teks(2000).optional(),
-  sifat: z.enum([SIFAT.BIASA, SIFAT.RAHASIA]).optional(),
+  sifat: z.enum([SIFAT.BIASA, SIFAT.TERBATAS, SIFAT.RAHASIA, SIFAT.SANGAT_RAHASIA]).optional(),
   tandaTangan: z.enum(['TTE', 'BASAH']).optional(),
   aksesBidang: z.array(z.string().trim().max(40)).optional(),
   fileUrl: z.string().trim().max(1000).optional(),
@@ -68,7 +68,7 @@ export const skemaGunakanUlang = z.object({
 
 export const skemaFilterSuratKeluar = skemaPagination.extend({
   search: z.string().trim().max(200).default(''),
-  sifat: z.enum(['semua', SIFAT.BIASA, SIFAT.RAHASIA]).default('semua'),
+  sifat: z.enum(['semua', SIFAT.BIASA, SIFAT.TERBATAS, SIFAT.RAHASIA, SIFAT.SANGAT_RAHASIA]).default('semua'),
   status: z.enum(['semua', STATUS_KELUAR.AKTIF, STATUS_KELUAR.DIBATALKAN]).default('semua'),
   bidang: z.string().trim().max(40).default(''),
   tglMulai: tanggalOpsional,

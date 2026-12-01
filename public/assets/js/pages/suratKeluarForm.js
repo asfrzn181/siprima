@@ -211,7 +211,7 @@ export const siapkanForm = ({ sesi, bidang, onSaved }) => {
     inputCari.value = item?.jenisId ? selectJenis.options[0]?.textContent || '' : '';
     inputCari.disabled = Boolean(item);
     opsiBidangAkses(document.querySelector('#access-options'), bidang, item?.aksesBidang || []);
-    document.querySelector('#access').hidden = form.elements.sifat.value !== 'rahasia';
+    document.querySelector('#access').hidden = !['rahasia', 'sangat_rahasia'].includes(form.elements.sifat.value);
 
     const bacaSaja =
       dibatalkan ||
@@ -267,7 +267,7 @@ export const siapkanForm = ({ sesi, bidang, onSaved }) => {
   });
 
   form.elements.sifat.addEventListener('change', () => {
-    document.querySelector('#access').hidden = form.elements.sifat.value !== 'rahasia';
+    document.querySelector('#access').hidden = !['rahasia', 'sangat_rahasia'].includes(form.elements.sifat.value);
     muatTersedia();
   });
 

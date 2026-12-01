@@ -109,8 +109,8 @@ const barisKeluar = (item, nomor) =>
     selTeks(item.bidangPembuat),
     selBadge(
       badge(
-        item.sifat === 'rahasia' ? 'Rahasia' : 'Biasa',
-        item.sifat === 'rahasia' ? 'danger' : 'muted'
+        item.sifat === 'sangat_rahasia' ? 'Sangat Rahasia' : item.sifat === 'rahasia' ? 'Rahasia' : item.sifat === 'terbatas' ? 'Terbatas' : 'Biasa',
+        ['rahasia', 'sangat_rahasia'].includes(item.sifat) ? 'danger' : item.sifat === 'terbatas' ? 'warning' : 'muted'
       )
     ),
     selBadge(badge(item.status, formatStatusKind(item.status)))
@@ -127,8 +127,8 @@ const barisMasuk = (item, nomor) =>
     selTeks(item.hal),
     selBadge(
       badge(
-        item.sifat === 'rahasia' ? 'Rahasia' : 'Biasa',
-        item.sifat === 'rahasia' ? 'danger' : 'muted'
+        item.sifat === 'sangat_rahasia' ? 'Sangat Rahasia' : item.sifat === 'rahasia' ? 'Rahasia' : item.sifat === 'terbatas' ? 'Terbatas' : 'Biasa',
+        ['rahasia', 'sangat_rahasia'].includes(item.sifat) ? 'danger' : item.sifat === 'terbatas' ? 'warning' : 'muted'
       )
     ),
     selBadge(badge(item.status, formatStatusKind(item.status)))

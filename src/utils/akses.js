@@ -1,4 +1,4 @@
-import { PERAN, SIFAT, STATUS_MASUK, STATUS_KELUAR } from '../constants/index.js';
+import { PERAN, STATUS_MASUK, STATUS_KELUAR, sifatPerluAksesBidang } from '../constants/index.js';
 
 export const adalahAdmin = (profil) => profil?.role === PERAN.ADMIN;
 export const adalahOperator = (profil) => profil?.role === PERAN.OPERATOR;
@@ -31,7 +31,7 @@ export const bolehAksesDaftarBidang = (profil, daftarBidang) => {
 
 export const bolehBacaSurat = (profil, surat) => {
   if (!profil || profil.aktif !== true) return false;
-  if ((surat?.sifat || SIFAT.BIASA) === SIFAT.BIASA) return true;
+  if (!sifatPerluAksesBidang(surat?.sifat)) return true;
   if (adalahPengelola(profil) || adalahOperator(profil)) return true;
   if (!adalahBidang(profil)) return false;
   return Array.isArray(surat.aksesBidang) && surat.aksesBidang.includes(profil.bidang);

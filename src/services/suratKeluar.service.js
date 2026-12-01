@@ -30,21 +30,23 @@ import {
 } from './numbering.service.js';
 
 const modeUntuk = (profil, sifat) => {
+  const semua = [SIFAT.BIASA, SIFAT.TERBATAS, SIFAT.RAHASIA, SIFAT.SANGAT_RAHASIA];
   if (profil.role !== PERAN.BIDANG) return sifat === 'semua' ? ['semua'] : [sifat];
-  if (sifat === SIFAT.BIASA || sifat === SIFAT.RAHASIA) return [sifat];
-  return [SIFAT.BIASA, SIFAT.RAHASIA];
+  if (semua.includes(sifat)) return [sifat];
+  return semua;
 };
 
 const whereMode = (profil, mode, filter = {}) => {
   const daftar = [];
   const lingkup = lingkupData(profil);
   if (filter.status && filter.status !== 'semua') daftar.push(['status', '==', filter.status]);
-  if (mode === SIFAT.BIASA) daftar.push(['sifat', '==', SIFAT.BIASA]);
-  if (mode === SIFAT.RAHASIA) {
-    daftar.push(['sifat', '==', SIFAT.RAHASIA]);
+  if (mode !== 'semua' && mode !== SIFAT.BIASA && mode !== SIFAT.TERBATAS) {
+    daftar.push(['sifat', '==', mode]);
     if (adalahBidang(profil) && profil.bidang) {
       daftar.push(['aksesBidang', 'array-contains', profil.bidang]);
     }
+  } else if (mode !== 'semua') {
+    daftar.push(['sifat', '==', mode]);
   }
   if (!lingkup.semua) {
     if (!lingkup.bidang) return [['status', '==', '__TANPA_BIDANG__']];

@@ -112,7 +112,7 @@ export const verifikasiUrutan = async (tahun, scopeKey = null) => {
     // surat keluar dilepas sebelum dibandingkan dengan pola.
     const aktual =
       menu === MENU_NOMOR.SURAT_KELUAR
-        ? String(row.full_number || '').replace(/^[BT]-/, '')
+        ? String(row.full_number || '').replace(/^(SR|B|T|R)-/, '')
         : String(row.full_number || '');
     if (aktual !== expected) {
       issues.push({ type: 'NUMBER_MISMATCH', id: row.id, expected, actual: row.full_number, seq: row.seq });

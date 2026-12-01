@@ -12,7 +12,7 @@ export const skemaSuratMasuk = z.object({
   tujuan: z.string().trim().max(160).default(''),
   hal: teks(200),
   isiRingkas: teks(2000),
-  sifat: z.enum([SIFAT.BIASA, SIFAT.RAHASIA]).default(SIFAT.BIASA),
+  sifat: z.enum([SIFAT.BIASA, SIFAT.TERBATAS, SIFAT.RAHASIA, SIFAT.SANGAT_RAHASIA]).default(SIFAT.BIASA),
   aksesBidang: z.array(z.string().trim().max(40)).default([]),
   fileUrl: z.string().trim().max(1000).default(''),
   fileId: z.string().trim().max(300).default('')
@@ -30,7 +30,7 @@ export const skemaTindakLanjut = z.object({
 
 export const skemaFilterSuratMasuk = skemaPagination.extend({
   search: z.string().trim().max(200).default(''),
-  sifat: z.enum(['semua', SIFAT.BIASA, SIFAT.RAHASIA]).default('semua'),
+  sifat: z.enum(['semua', SIFAT.BIASA, SIFAT.TERBATAS, SIFAT.RAHASIA, SIFAT.SANGAT_RAHASIA]).default('semua'),
   status: z
     .enum(['semua', STATUS_MASUK.BARU, STATUS_MASUK.DIDISPOSISIKAN, STATUS_MASUK.SELESAI])
     .default('semua'),

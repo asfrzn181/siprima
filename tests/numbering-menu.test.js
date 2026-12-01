@@ -31,8 +31,10 @@ test('pola nomor tiap menu sesuai ketentuan', () => {
 
 test('awalan nomor mengikuti klasifikasi sifat', () => {
   assert.equal(prefixSifat('biasa'), 'B-');
-  assert.equal(prefixSifat('rahasia'), 'T-');
-  assert.equal(prefixSifat('RAHASIA'), 'T-');
+  assert.equal(prefixSifat('terbatas'), 'T-');
+  assert.equal(prefixSifat('rahasia'), 'R-');
+  assert.equal(prefixSifat('sangat_rahasia'), 'SR-');
+  assert.equal(prefixSifat('RAHASIA'), 'R-');
   assert.equal(prefixSifat(''), 'B-');
   assert.equal(
     nomor(MENU_NOMOR.SURAT_KELUAR, {
@@ -40,9 +42,9 @@ test('awalan nomor mengikuti klasifikasi sifat', () => {
       URUT: 4,
       BIDANG: 'III',
       TAHUN: 2026,
-      SIFAT: 'T-'
+      SIFAT: 'R-'
     }),
-    'T-900/4/BKPSDMD/III/2026'
+    'R-900/4/BKPSDMD/III/2026'
   );
 });
 

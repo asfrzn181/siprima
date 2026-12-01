@@ -1,5 +1,5 @@
 ﻿import { one, query, withTransaction, galatSementara } from '../config/db.js';
-import { STATUS_NOMOR } from '../constants/index.js';
+import { STATUS_NOMOR, sifatPerluAksesBidang } from '../constants/index.js';
 import { AppError } from '../utils/AppError.js';
 import {
   bagianTanggal,
@@ -708,7 +708,9 @@ export const terbitkanNomor = async ({ reservationId, payload, aktor }) =>
     const auditHead = await bacaAuditHead(koneksi);
     const aktorData = dataAktor(aktor);
     const akses =
-      payload.sifat === 'rahasia' ? [...new Set([...(payload.aksesBidang || []), before.unit])] : [];
+      sifatPerluAksesBidang(payload.sifat)
+        ? [...new Set([...(payload.aksesBidang || []), before.unit])]
+        : [];
     const versi = Number(before.row_version || 1) + 1;
 
     const [hasil] = await koneksi.query(
@@ -807,7 +809,7 @@ export const buatSuratKeluarBernomor = async ({ jenisId, bidangKode, tanggal, pa
 
     const aktorData = dataAktor(aktor);
     const akses =
-      payload.sifat === 'rahasia'
+      sifatPerluAksesBidang(payload.sifat)
         ? [...new Set([...(payload.aksesBidang || []), konteks.bidangKode].filter(Boolean))]
         : [];
     const versi = Number(alokasi.rowVersion || 1);

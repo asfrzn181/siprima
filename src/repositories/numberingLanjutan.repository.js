@@ -1,5 +1,5 @@
 ﻿import { query, withTransaction } from '../config/db.js';
-import { STATUS_NOMOR } from '../constants/index.js';
+import { STATUS_NOMOR, SIFAT, sifatPerluAksesBidang } from '../constants/index.js';
 import { AppError } from '../utils/AppError.js';
 import { tanggalMurni, tahunTanggal } from '../utils/tanggal.js';
 import { bolehPakaiUlangNomor, normalizeGolongan, prefixSifat } from '../utils/nomor.js';
@@ -179,7 +179,7 @@ export const gunakanUlangNomor = async ({ letterNumberId, payload, aktor }) =>
     const aktorData = dataAktor(aktor);
     const versiBaru = Number(before.row_version || 1) + 1;
     const akses =
-      payload.sifat === 'rahasia' ? [...new Set([...(payload.aksesBidang || []), before.unit])] : [];
+      sifatPerluAksesBidang(payload.sifat) ? [...new Set([...(payload.aksesBidang || []), before.unit])] : [];
 
     await koneksi.query(
       `UPDATE letter_numbers
@@ -339,14 +339,14 @@ export const perbaruiMetadataNomor = async ({
     // Nomor surat keluar memuat awalan sifat (B-/T-). Saat sifat diubah,
     // awalan lama diganti tanpa mengubah urutan dan bagian nomor lainnya.
     // Nomor lama tanpa awalan tidak diubah hanya karena metadata lain diedit.
-    const punyaPrefix = /^[BT]-/.test(String(before.full_number || ''));
+    const punyaPrefix = /^(SR|B|T|R)-/.test(String(before.full_number || ''));
     let fullNumber = before.full_number;
     if (
       menu === 'SURAT_KELUAR' &&
       (changes.sifat !== undefined || punyaPrefix) &&
-      (sifatBaru === 'biasa' || sifatBaru === 'rahasia')
+      Object.values(SIFAT).includes(String(sifatBaru || '').toLowerCase())
     ) {
-      fullNumber = `${prefixSifat(sifatBaru)}${String(before.full_number || '').replace(/^[BT]-/, '')}`;
+      fullNumber = `${prefixSifat(sifatBaru)}${String(before.full_number || '').replace(/^(SR|B|T|R)-/, '')}`;
     }
 
     await koneksi.query(

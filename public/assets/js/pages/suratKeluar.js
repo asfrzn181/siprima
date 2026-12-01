@@ -78,7 +78,7 @@ const render = () => {
       const baris = document.createElement('tr');
       const sifat = document.createElement('td');
       sifat.append(
-        badge(item.sifat === 'rahasia' ? 'Rahasia' : 'Biasa', item.sifat === 'rahasia' ? 'danger' : 'muted')
+        badge(item.sifat === 'sangat_rahasia' ? 'Sangat Rahasia' : item.sifat === 'rahasia' ? 'Rahasia' : item.sifat === 'terbatas' ? 'Terbatas' : 'Biasa', ['rahasia', 'sangat_rahasia'].includes(item.sifat) ? 'danger' : item.sifat === 'terbatas' ? 'warning' : 'muted')
       );
       const status = document.createElement('td');
       status.append(badge(item.status || 'Aktif', formatStatusKind(item.status)));

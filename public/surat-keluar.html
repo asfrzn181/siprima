@@ -34,7 +34,7 @@
     <section class="panel">
       <form id="filter-form" class="filter-grid">
         <label>Pencarian<input name="search" type="search" placeholder="Awalan nomor surat, hal, atau tujuan"></label>
-        <label>Sifat<select name="sifat"><option value="semua">Semua</option><option value="biasa">Biasa</option><option value="rahasia">Rahasia</option></select></label>
+        <label>Sifat<select name="sifat"><option value="semua">Semua</option><option value="biasa">Biasa</option><option value="terbatas">Terbatas</option><option value="rahasia">Rahasia</option><option value="sangat_rahasia">Sangat Rahasia</option></select></label>>
         <label>Status<select name="status"><option value="semua">Semua</option><option value="Aktif">Aktif</option><option value="Dibatalkan">Dibatalkan</option></select></label>
         <label id="bidang-filter-wrap" hidden>Bidang<select name="bidang"><option value="semua">Semua bidang</option></select></label>
         <div class="filter-actions"><button class="button primary" type="submit">Terapkan</button><button id="reset-filter" class="button secondary" type="button">Reset</button></div>
@@ -89,7 +89,7 @@
           </label>
           <label>Tanggal surat<input name="tglSurat" type="date" required></label>
           <label>Bidang pembuat<select name="bidangPembuat" required></select></label>
-          <label>Sifat<select name="sifat"><option value="biasa">Biasa</option><option value="rahasia">Rahasia</option></select></label>
+          <label>Sifat<select name="sifat"><option value="biasa">Biasa (B)</option><option value="terbatas">Terbatas (T)</option><option value="rahasia">Rahasia (R)</option><option value="sangat_rahasia">Sangat Rahasia (SR)</option></select></label>
           <label class="check-option wide">
             <input type="checkbox" name="backdate">
             <span>Gunakan tanggal mundur (backdate). Aktifkan apabila surat menggunakan tanggal yang lebih lama dari tanggal penerbitan.</span>

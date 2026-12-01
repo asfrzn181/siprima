@@ -26,8 +26,13 @@ export const golonganUsesKode = (golongan) => normalizeGolongan(golongan) !== 'S
 
 // Awalan nomor surat keluar menurut klasifikasi sifat: B- untuk biasa dan
 // T- untuk rahasia. Nilai tak dikenal diperlakukan sebagai biasa.
-export const prefixSifat = (sifat) =>
-  String(sifat || '').trim().toLowerCase() === 'rahasia' ? 'T-' : 'B-';
+export const prefixSifat = (sifat) => {
+  const nilai = String(sifat || '').trim().toLowerCase();
+  if (nilai === 'terbatas') return 'T-';
+  if (nilai === 'rahasia') return 'R-';
+  if (nilai === 'sangat_rahasia') return 'SR-';
+  return 'B-';
+};
 
 // Pilih nomor yang akan dipakai. Bila pengguna memilih urutan tertentu
 // (nomor kosong/nomor batal), hormati pilihan itu selama masih tersedia.
