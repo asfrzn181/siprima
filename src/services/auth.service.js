@@ -34,6 +34,7 @@ export const profilPublik = (user) => ({
   email: user.email,
   nama: user.nama,
   role: user.role,
+  roleId: user.roleId ?? null,
   bidang: user.bidang,
   aksesData: user.aksesData === 'SEMUA' ? 'SEMUA' : 'SENDIRI',
   aktif: user.aktif,
