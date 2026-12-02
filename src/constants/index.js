@@ -55,7 +55,8 @@ export const IZIN = Object.freeze({
   AUDIT_BACA: 'audit.baca',
   NOMOR_VERIFIKASI: 'nomor.verifikasi',
   SANDI_UBAH: 'sandi.ubah',
-  MENU_KELOLA: 'menu.kelola'
+  MENU_KELOLA: 'menu.kelola',
+  CRON_KEY: 'cron.key'
 });
 
 export const IZIN_LABEL = Object.freeze({
@@ -91,7 +92,8 @@ export const IZIN_LABEL = Object.freeze({
   [IZIN.AUDIT_BACA]: 'Lihat audit log',
   [IZIN.NOMOR_VERIFIKASI]: 'Verifikasi urutan nomor',
   [IZIN.SANDI_UBAH]: 'Ubah kata sandi sendiri',
-  [IZIN.MENU_KELOLA]: 'Kelola menu navigasi'
+  [IZIN.MENU_KELOLA]: 'Kelola menu navigasi',
+  [IZIN.CRON_KEY]: 'Kelola kunci API cron'
 });
 
 export const IZIN_PER_PERAN = Object.freeze({

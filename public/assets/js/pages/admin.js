@@ -5,6 +5,7 @@ import { initAudit } from './admin/audit.js';
 import { initBidang } from './admin/bidang.js';
 import { initCleaner } from './admin/cleaner.js';
 import { initCounter } from './admin/counter.js';
+import { initCronKey } from './admin/cronKey.js';
 import { initMenu } from './admin/menu.js';
 import { initNomor } from './admin/nomor.js';
 import { initPengaturan } from './admin/pengaturan.js';
@@ -26,6 +27,7 @@ const inisialisasi = {
   audit: initAudit,
   cleaner: initCleaner,
   counter: initCounter,
+  cron: initCronKey,
   menu: initMenu
 };
 

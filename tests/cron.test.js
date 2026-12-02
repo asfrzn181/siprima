@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JOBS, daftarNamaJob } from '../src/jobs/index.js';
+import { IZIN, IZIN_PER_PERAN } from '../src/constants/index.js';
 import { skemaDaftarRun, skemaNamaJob, skemaRunId } from '../src/validators/cron.validator.js';
+
+test('izin cron.key tersedia dan diberikan admin', () => {
+  assert.ok(IZIN.CRON_KEY);
+  assert.ok(IZIN_PER_PERAN.admin.includes(IZIN.CRON_KEY));
+});
 
 test('registry job cron memuat lima job yang di-seed', () => {
   assert.deepEqual(daftarNamaJob().sort(), [

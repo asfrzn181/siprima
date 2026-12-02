@@ -41,6 +41,7 @@
       <button class="tab-button" data-tab="cleaner" type="button">Pembersih Nomor Ganda</button>
       <button class="tab-button" data-tab="counter" type="button">Counter Nomor</button>
       <button class="tab-button" data-tab="menu" type="button">Menu Navigasi</button>
+      <button class="tab-button" data-tab="cron" type="button">Cron &amp; Backup</button>
     </nav>
 
     <section id="tab-users" class="tab-panel">
@@ -236,7 +237,57 @@
         </div>
       </div>
     </section>
+
+    <section id="tab-cron" class="tab-panel" hidden>
+      <div class="panel">
+        <div class="admin-toolbar">
+          <div>
+            <h2>Cron &amp; Backup</h2>
+            <p class="muted">Kelola kunci API cron untuk job operasional, termasuk backup SQL harian ke Google Drive.</p>
+          </div>
+        </div>
+        <div class="panel" style="margin-bottom:1rem">
+          <div class="admin-toolbar">
+            <div>
+              <h3>Buat kunci API cron</h3>
+              <p class="muted">Key disimpan sebagai SHA-256. Plaintext hanya ditampilkan sekali setelah kunci dibuat.</p>
+            </div>
+          </div>
+          <form id="cron-form" class="filter-grid">
+            <label>Nama kunci<input id="cron-nama" type="text" maxlength="120" placeholder="Backup harian" required></label>
+            <div class="check-grid cron-jobs">
+              <span class="check-option"><input id="cron-job-backup_sql" type="checkbox" value="backup_sql" checked> Backup SQL harian</span>
+            </div>
+            <div class="form-actions">
+              <button id="cron-submit" class="button primary" type="submit">Buat Kunci</button>
+            </div>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nama</th><th>Job Diizinkan</th><th>Dibuat</th><th>Terakhir Dipakai</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody id="cron-keys-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <section id="cron-key-modal" class="modal-panel" hidden>
+    <div class="modal-card">
+      <div class="panel-heading">
+        <div><h2>Key API Cron</h2><p class="muted">Salin key sekarang; key tidak dapat ditampilkan lagi setelah modal ditutup.</p></div>
+        <button class="button secondary modal-close" data-close="cron-key-modal" type="button">Tutup</button>
+      </div>
+      <div class="form-grid" style="max-width:560px">
+        <label>Key API cron<input id="cron-key-value" type="text" readonly></label>
+        <div class="form-actions">
+          <button id="cron-copy" class="button secondary" type="button">Salin</button>
+          <button class="button primary" data-close="cron-key-modal" type="button">Selesai</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <section id="user-modal" class="modal-panel" hidden>
     <div class="modal-card">

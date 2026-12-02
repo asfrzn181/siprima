@@ -16,3 +16,8 @@ export const daftarAudit = (page = 1) => api.get(`/audit${bangunQuery({ page })}
 export const ringkasanDashboard = () => api.get('/dashboard');
 export const verifikasiNomor = (tahun, scope) => api.get(`/nomor/verifikasi${bangunQuery({ tahun, scope })}`);
 export const laporan = (jenis, filter) => api.get(`/laporan/${jenis}${bangunQuery(filter)}`);
+
+export const daftarJobCron = () => api.get('/cron/jobs');
+export const daftarKunciCron = () => api.get('/cron/keys');
+export const buatKunciCron = (data) => api.post('/cron/keys', data);
+export const cabutKunciCron = (id) => api.hapus(`/cron/keys/${encodeURIComponent(id)}`);
