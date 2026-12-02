@@ -6,7 +6,7 @@
 //
 // Tidak ada base URL SiPrima di sini. URL web app ini (appsScriptUrl)
 // diisi di SiPrima -> Pengaturan, dan kunci cron `cron_api_keys`
-// dibuat di SiPrima oleh SUPERADMIN (POST /api/cron/keys), bukan di env.
+// dibuat di SiPrima oleh admin (POST /api/cron/keys), bukan di env.
 //
 // Deploy sebagai Web App:
 //   - Eksekusi sebagai: saya (Anda)

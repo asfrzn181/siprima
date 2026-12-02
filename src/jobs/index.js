@@ -91,7 +91,15 @@ const kirimAppsScript = async (url, payload) => {
       body: JSON.stringify(payload)
     });
     const teks = await respons.text();
-    return { ok: respons.ok, status: respons.status, body: teks.slice(0, 500) };
+    // Sukses hanya jika HTTP ok DAN Apps Script balas `ok !== false`
+    // (mis. `secret salah` balas 200 + `{ok:false}`).
+    let parsed = null;
+    try {
+      parsed = JSON.parse(teks);
+    } catch {
+      parsed = null;
+    }
+    return { ok: respons.ok && parsed?.ok !== false, status: respons.status, body: teks.slice(0, 500) };
   } catch (error) {
     return { ok: false, status: 0, body: String(error?.message || error).slice(0, 500) };
   }
