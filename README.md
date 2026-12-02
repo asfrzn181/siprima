@@ -116,7 +116,7 @@ Seeder membuat:
 - master bidang awal (`SEED_BIDANG_JSON` atau `SEK`);
 - master nomor awal (SK, SE, LAINNYA) — tanpa kolom format;
 - pengaturan default;
-- job cron dan kunci API cron `cron_api_keys` dibuat oleh superadmin (`POST /api/cron/keys`), bukan diset di env.
+- job cron dan kunci API cron `cron_api_keys` dibuat oleh superadmin (`role id 1` atau `admin`) (`POST /api/cron/keys`), bukan diset di env.
 
 ## API cron (Google Apps Script)
 
@@ -158,7 +158,7 @@ Kunci API cron harus mengizinkan `backup_sql` (`allowed_jobs` `cron_api_keys`, d
 Langkah:
 
 1. `npm run migrate` untuk menambahkan `backup_sql` ke `cron_jobs` (migration `013_backup_sql.sql`).
-2. Sebagai **superadmin**, buat kunci API cron `cron_api_keys`: `POST /api/cron/keys` (`name`, `allowedJobs` incl. `backup_sql`, header `x-cron-key` tidak dipakai, `x-csrf-token` session). Salin `key` plaintext sekali; tidak diset di env. Kunci disimpan SHA-256.
+2. Sebagai **superadmin** (`role id 1` atau `admin`), buat kunci API cron `cron_api_keys`: `POST /api/cron/keys` (`name`, `allowedJobs` incl. `backup_sql`, header `x-cron-key` tidak dipakai, `x-csrf-token` session). Salin `key` plaintext sekali; tidak diset di env. Kunci disimpan SHA-256.
 3. Buat Apps Script dari `scripts/apps-script/SiPrimaSqlBackup.gs`, deploy sebagai **Web App**, salin **URL Web App** ke `appsScriptUrl`. Tidak ada base URL SiPrima di `.gs`.
 4. Picu harian `POST /api/cron/run/backup_sql` dengan header `x-cron-key`; SiPrima membuat `.sql`, menyimpan lokal, lalu mengirim ke `doPost` yang menyimpan ke Drive.
 5. Uji manual `POST /api/cron/run/backup_sql` + `x-cron-key`, lalu `GET /api/cron/runs/<run_id>`.

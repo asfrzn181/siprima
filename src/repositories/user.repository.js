@@ -14,6 +14,7 @@ const petaUser = (row, izin = []) => {
     email: row.email,
     nama: row.nama,
     role,
+    roleId: Number(row.role_id) || null,
     bidang: row.bidang_kode || '',
     aksesData,
     aktif: row.aktif === 1,

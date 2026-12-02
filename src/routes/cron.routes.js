@@ -6,8 +6,7 @@ import { wajibKunciCron } from '../middlewares/cronAuth.js';
 import { batasiCron } from '../middlewares/rateLimit.js';
 import { validasi } from '../middlewares/validate.js';
 import { skemaBuatKunciCron, skemaDaftarRun, skemaNamaJob, skemaRunId } from '../validators/cron.validator.js';
-import { izinkan } from '../middlewares/role.js';
-import { PERAN } from '../constants/index.js';
+import { hanyaSuperadmin } from '../middlewares/role.js';
 
 export const cronRouter = Router();
 
@@ -15,8 +14,9 @@ cronRouter.use(batasiCron);
 
 cronRouter.get('/health', controller.health);
 
-// Kunci API cron: hanya superadmin, bukan kunci cron. PUT/POST/DELETE butuh CSRF.
-cronRouter.use('/keys', wajibLogin, izinkan(PERAN.SUPERADMIN));
+// Kunci API cron: hanya superadmin (`superadmin`, `admin`, atau `role id = 1`),
+// bukan kunci cron. POST/DELETE butuh CSRF.
+cronRouter.use('/keys', wajibLogin, hanyaSuperadmin);
 cronRouter.get('/keys', controller.daftarKunci);
 cronRouter.post(
   '/keys',
