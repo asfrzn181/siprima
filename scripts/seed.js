@@ -157,6 +157,7 @@ const seedCron = async (koneksi) => {
     ['cleanup_expired_reservations', 'Harian 01:00', { limit: 200 }],
     ['cleanup_orphan_uploads', 'Mingguan Minggu 02:00', { olderThanDays: 30 }],
     ['export_snapshot', 'Harian 03:00', { tables: 'surat_masuk,surat_keluar,letter_numbers' }],
+    ['backup_sql', 'Harian 02:00', {}],
     ['audit_data', 'Mingguan Senin 03:00', {}]
   ];
   for (const [nama, catatan, config] of jobs) {

@@ -136,7 +136,7 @@ Perilaku:
 - Job yang sama tidak dapat berjalan bersamaan (lock baris `cron_jobs` + status `queued/running`) → `409`.
 - Job nonaktif atau kunci tidak berizin → `409` / `403`.
 - Status run: `queued`, `running`, `success`, `failed`.
-- Job bawaan: `cleanup_expired_reservations`, `cleanup_orphan_uploads`, `export_snapshot`, `audit_data`.
+- Job bawaan: `cleanup_expired_reservations`, `cleanup_orphan_uploads`, `export_snapshot`, `backup_sql`, `audit_data`.
 
 Contoh Apps Script:
 
@@ -148,6 +148,22 @@ const respons = UrlFetchApp.fetch('https://domain-anda/api/cron/run/audit_data',
 });
 Logger.log(respons.getContentText());
 ```
+
+### Backup SQL harian -> Google Drive (job `backup_sql`)
+
+Cron job `backup_sql` membuat dump SQL MySQL harian (`.sql`, seluruh tabel, `DROP TABLE` + `CREATE TABLE` + `INSERT`, `SET FOREIGN_KEY_CHECKS=0/1`, `SET NAMES utf8mb4`), menyimpannya lokal di `BACKUP_DIR` sebagai `siprima-backup-YYYY-MM-DD.sql`, lalu mengirimkan SQL ke **Google Apps Script web app** yang diisi di **Pengaturan -> URL Web App Apps Script**. Apps Script menyimpan file ke **Google Drive** folder `SiPrima SQL Backup`.
+
+Kunci API cron harus mengizinkan `backup_sql` (`allowed_jobs`, `CRON_SEED_ALLOWED_JOBS`, atau admin counter/peran).
+
+Langkah:
+
+1. `npm run migrate` untuk menambahkan `backup_sql` ke `cron_jobs` (migration `013_backup_sql.sql`).
+2. Pastikan kunci Google Apps Script boleh menjalankan `backup_sql`.
+3. Buat Apps Script dari `scripts/apps-script/SiPrimaSqlBackup.gs`, deploy sebagai **Web App**, isi `SIPRIMA_BASE_URL` + `CRON_KEY`, lalu salin **URL Web App** ke `appsScriptUrl`.
+4. Jalankan `pasangTrigger()` sekali di Apps Script (trigger harian `jalankanSiPrima`, `Asia/Jakarta`, 02:00). Apps Script memanggil `POST /api/cron/run/backup_sql`, SiPrima membalas lalu mengirim SQL ke `doPost`, yang menyimpan ke Drive.
+5. Uji manual: `POST /api/cron/run/backup_sql` dengan header `x-cron-key`, lalu `GET /api/cron/runs/<run_id>`.
+
+Catatan keamanan: backup SQL berisi data sensitif. Batasi akses Google Drive & web app, set `APPSCRIPT_SECRET` (Apps Script) dan `appsScriptSecret` di `cron_jobs.config` bila perlu, dan jangan membagikan URL.
 
 ## Deploy ke cPanel (Passenger)
 

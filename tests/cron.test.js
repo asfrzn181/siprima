@@ -3,9 +3,10 @@ import test from 'node:test';
 import { JOBS, daftarNamaJob } from '../src/jobs/index.js';
 import { skemaDaftarRun, skemaNamaJob, skemaRunId } from '../src/validators/cron.validator.js';
 
-test('registry job cron memuat empat job yang di-seed', () => {
+test('registry job cron memuat lima job yang di-seed', () => {
   assert.deepEqual(daftarNamaJob().sort(), [
     'audit_data',
+    'backup_sql',
     'cleanup_expired_reservations',
     'cleanup_orphan_uploads',
     'export_snapshot'
