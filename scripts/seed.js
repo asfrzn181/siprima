@@ -167,7 +167,7 @@ const seedCron = async (koneksi) => {
     );
   }
 
-  tulis('Cron job di-seed. Kunci API cron dibuat via POST /api/cron/keys oleh superadmin.');
+  tulis('Cron job di-seed. Kunci API cron dibuat via POST /api/cron/keys oleh admin.');
 };
 
 const utama = async () => {

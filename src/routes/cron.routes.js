@@ -14,7 +14,7 @@ cronRouter.use(batasiCron);
 
 cronRouter.get('/health', controller.health);
 
-// Kunci API cron: hanya superadmin (`superadmin`, `admin`, atau `role id = 1`),
+// Kunci API cron: hanya admin (`admin`, `admin`, atau `role id = 1`),
 // bukan kunci cron. POST/DELETE butuh CSRF.
 cronRouter.use('/keys', wajibLogin, hanyaSuperadmin);
 cronRouter.get('/keys', controller.daftarKunci);

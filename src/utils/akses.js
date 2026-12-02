@@ -1,7 +1,8 @@
 import { PERAN, STATUS_MASUK, STATUS_KELUAR, sifatPerluAksesBidang } from '../constants/index.js';
 
 export const adalahAdmin = (profil) => profil?.role === PERAN.ADMIN;
-export const adalahSuperadmin = (profil) => profil?.role === PERAN.SUPERADMIN;
+export const adalahSuperadmin = (profil) =>
+  profil?.role === PERAN.ADMIN || Number(profil?.roleId) === 1;
 export const adalahOperator = (profil) => profil?.role === PERAN.OPERATOR;
 export const adalahPengelola = (profil) => [PERAN.ADMIN, PERAN.PIMPINAN].includes(profil?.role);
 export const adalahBidang = (profil) => profil?.role === PERAN.BIDANG;

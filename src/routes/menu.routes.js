@@ -13,11 +13,11 @@ menuRouter.use(wajibLogin);
 
 menuRouter.get('/', controller.daftar);
 
-menuRouter.get('/semua', izinkan(PERAN.ADMIN, PERAN.SUPERADMIN), wajibIzin(IZIN.MENU_KELOLA), controller.semua);
+menuRouter.get('/semua', izinkan(PERAN.ADMIN), wajibIzin(IZIN.MENU_KELOLA), controller.semua);
 menuRouter.post(
   '/',
   verifikasiCsrf,
-  izinkan(PERAN.ADMIN, PERAN.SUPERADMIN),
+  izinkan(PERAN.ADMIN),
   wajibIzin(IZIN.MENU_KELOLA),
   validasi(skemaMenu),
   controller.simpan
@@ -25,7 +25,7 @@ menuRouter.post(
 menuRouter.put(
   '/:id',
   verifikasiCsrf,
-  izinkan(PERAN.ADMIN, PERAN.SUPERADMIN),
+  izinkan(PERAN.ADMIN),
   wajibIzin(IZIN.MENU_KELOLA),
   validasi(skemaMenu),
   controller.simpan
@@ -33,7 +33,7 @@ menuRouter.put(
 menuRouter.delete(
   '/:id',
   verifikasiCsrf,
-  izinkan(PERAN.ADMIN, PERAN.SUPERADMIN),
+  izinkan(PERAN.ADMIN),
   wajibIzin(IZIN.MENU_KELOLA),
   controller.hapus
 );

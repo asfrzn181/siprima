@@ -16,7 +16,6 @@ export const KOLEKSI = Object.freeze({
 });
 
 export const PERAN = Object.freeze({
-  SUPERADMIN: 'superadmin',
   ADMIN: 'admin',
   OPERATOR: 'operator',
   PIMPINAN: 'pimpinan',
@@ -96,7 +95,6 @@ export const IZIN_LABEL = Object.freeze({
 });
 
 export const IZIN_PER_PERAN = Object.freeze({
-  superadmin: Object.freeze(Object.values(IZIN)),
   admin: Object.freeze(Object.values(IZIN)),
   operator: Object.freeze([
     IZIN.DASHBOARD_BACA,
@@ -152,8 +150,8 @@ export const IZIN_PER_PERAN = Object.freeze({
 });
 
 export const SEMUA_PERAN = Object.freeze(Object.values(PERAN));
-export const PERAN_PENGELOLA = Object.freeze([PERAN.ADMIN, PERAN.SUPERADMIN, PERAN.PIMPINAN]);
-export const PERAN_OPERATOR = Object.freeze([PERAN.ADMIN, PERAN.SUPERADMIN, PERAN.BIDANG]);
+export const PERAN_PENGELOLA = Object.freeze([PERAN.ADMIN, PERAN.PIMPINAN]);
+export const PERAN_OPERATOR = Object.freeze([PERAN.ADMIN, PERAN.BIDANG]);
 
 export const STATUS_MASUK = Object.freeze({
   BARU: 'Baru',

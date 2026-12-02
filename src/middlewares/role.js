@@ -20,12 +20,11 @@ export const wajibIzin =
     next();
   };
 
-// Kunci API cron (`cron_api_keys`) hanya boleh dibuat oleh superadmin:
-// peran `superadmin`, `admin`, atau `role id = 1`.
+// Kunci API cron (`cron_api_keys`) hanya boleh dibuat oleh admin:
+// peran `admin`, atau `role id = 1`.
 export const hanyaSuperadmin = (req, _res, next) => {
   const profil = req.profile;
   if (!profil) return next(galatAkses());
-  if (profil.role === 'superadmin') return next();
   if (profil.role === 'admin') return next();
   if (Number(profil.roleId) === 1) return next();
   return next(galatAkses());

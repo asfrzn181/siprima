@@ -37,7 +37,7 @@ export const runs = async (req, res) =>
     data: await daftarRunCron({ jobName: req.query.job_name || null, limit: req.query.limit })
   });
 
-// ===== Kunci API cron (cron_api_keys), hanya superadmin =====
+// ===== Kunci API cron (cron_api_keys), hanya admin =====
 export const buatKunci = async (req, res) =>
   kirimSukses(res, {
     status: 201,

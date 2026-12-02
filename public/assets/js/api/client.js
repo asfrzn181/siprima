@@ -156,14 +156,7 @@ export const wajibMasuk = async () => {
 
 export const wajibPeran = async (...peran) => {
   const data = await wajibMasuk();
-  const peranAktif = peran.includes(data.profile.role);
-  // `admin` (role id 1) dan `superadmin` sama-sama boleh buka halaman admin.
-  const adminSuperadmin =
-    peran.includes('admin') &&
-    (data.profile.role === 'admin' ||
-      data.profile.role === 'superadmin' ||
-      Number(data.profile.roleId) === 1);
-  if (!peranAktif && !adminSuperadmin) {
+  if (!peran.includes(data.profile.role)) {
     window.location.replace(data.profile.role === 'bidang' ? './surat-keluar.html' : './dashboard.html');
     throw new ApiError('Akses dibatasi.', { status: 403 });
   }

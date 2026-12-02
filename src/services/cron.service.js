@@ -116,7 +116,7 @@ export const ambilRun = async (runId) => {
 export const daftarRunCron = async ({ jobName = null, limit = null } = {}) =>
   (await daftarRun({ jobName, limit: batasRiwayat(limit) })).map(runPublik);
 
-// ===== Kunci API cron (cron_api_keys), hanya superadmin =====
+// ===== Kunci API cron (cron_api_keys), hanya admin =====
 // Membuat kunci baru; plaintext `key` hanya dikembalikan sekali, disimpan SHA-256.
 export const buatKunciCron = async ({ name, allowedJobs = [] }) => {
   const terdaftar = daftarNamaJob();
