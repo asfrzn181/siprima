@@ -26,6 +26,9 @@ cronRouter.post(
 );
 cronRouter.delete('/keys/:id', verifikasiCsrf, controller.cabutKunci);
 
+// Daftar job yang tersedia untuk konfigurasi kunci API cron (admin).
+cronRouter.get('/admin/jobs', wajibLogin, hanyaSuperadmin, controller.jobs);
+
 cronRouter.use(wajibKunciCron);
 
 cronRouter.get('/jobs', controller.jobs);

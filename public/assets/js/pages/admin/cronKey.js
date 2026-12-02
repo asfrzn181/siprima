@@ -66,7 +66,7 @@ const renderKunci = (kunci) => {
 const muat = async () => {
   selKosong('Memuat kunci API cron...');
   try {
-    const [daftarJobs, daftarKunci] = await Promise.all([api.get('/cron/jobs'), api.get('/cron/keys')]);
+    const [daftarJobs, daftarKunci] = await Promise.all([api.get('/cron/admin/jobs'), api.get('/cron/keys')]);
     daftarJob = daftarJobs || [];
     wadahJob.replaceChildren();
     for (const job of daftarJob) {
