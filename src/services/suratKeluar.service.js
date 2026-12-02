@@ -19,7 +19,7 @@ import {
   lingkupData
 } from '../utils/akses.js';
 import { potongHalaman } from '../utils/pagination.js';
-import { cocokPencarian } from '../utils/pencarian.js';
+import { tokenPencarian } from '../utils/pencarian.js';
 import { serialisasi } from '../utils/serialisasi.js';
 import { tanggalInput } from '../utils/tanggal.js';
 import {
@@ -103,13 +103,39 @@ const urutkan = (items, urut = 'tanggal_desc') => {
   return salinan;
 };
 
-const MEDAN_CARI = ['noSurat', 'hal', 'tujuan', 'isiRingkas', 'bidangPembuat'];
+const MEDAN_CARI = ['noSurat', 'hal', 'tujuan', 'isiRingkas'];
+
+const opsiUrut = (urut = 'tanggal_desc') => {
+  switch (urut) {
+    case 'tanggal_asc':
+      return { field: 'tglSurat', arah: 'asc' };
+    case 'nomor_asc':
+      return { field: 'seq', arah: 'asc' };
+    case 'nomor_desc':
+      return { field: 'seq', arah: 'desc' };
+    default:
+      return { field: 'tglSurat', arah: 'desc' };
+  }
+};
+
+// Setiap kata kunci menjadi kondisi contains-any, sehingga kata di tengah
+// perihal/isi ringkas tetap ditemukan dan pencarian tidak dibatasi awalan.
+const whereCari = (profil, mode, filter) => {
+  const daftar = whereMode(profil, mode, filter);
+  tokenPencarian(filter.search).forEach((kata) => {
+    daftar.push([MEDAN_CARI, 'contains-any', kata]);
+  });
+  return daftar;
+};
 
 const muatSemua = async (profil, filter) => {
+  const { field, arah } = opsiUrut(filter.urut);
   const hasil = await Promise.all(
     modeUntuk(profil, filter.sifat).map((mode) =>
       daftarSuratKeluar({
-        where: whereMode(profil, mode, filter),
+        where: filter.search ? whereCari(profil, mode, filter) : whereMode(profil, mode, filter),
+        field,
+        arah,
         limit: PAGINATION.MAX_SCAN
       })
     )
@@ -119,11 +145,7 @@ const muatSemua = async (profil, filter) => {
 };
 
 export const daftarKeluar = async (profil, filter) => {
-  let semua = await muatSemua(profil, filter);
-  if (filter.search) {
-    semua = semua.filter((item) => cocokPencarian(item, MEDAN_CARI, filter.search));
-  }
-  semua = urutkan(semua, filter.urut);
+  const semua = urutkan(await muatSemua(profil, filter), filter.urut);
   const { items, pagination } = potongHalaman(semua, { page: filter.page, limit: filter.limit });
   return { items: items.map((item) => serialisasi(item)), pagination };
 };

@@ -8,6 +8,7 @@ const PETA_WHERE = {
   dibuatPada: 'surat_keluar.dibuat_pada',
   noSurat: 'surat_keluar.no_surat',
   hal: 'surat_keluar.hal',
+  isiRingkas: 'surat_keluar.isi_ringkas',
   tujuan: 'surat_keluar.tujuan',
   bidangPembuat: 'surat_keluar.bidang_pembuat_kode',
   aksesBidang: {
@@ -54,6 +55,15 @@ const KOLOM = {
   diubahPada: 'diubah_pada'
 };
 
+const seqDariNomor = (nomor) => {
+  // Format umum: B-800/{nomor urut}/BKPSDMD/I/2026. Dipakai sebagai cadangan
+  // bila surat lama belum terhubung ke letter_numbers.
+  const bagian = String(nomor || '').split('/');
+  if (bagian.length < 2) return null;
+  const angka = Number.parseInt(bagian[1], 10);
+  return Number.isInteger(angka) && angka > 0 ? angka : null;
+};
+
 export const petaKeluar = (row) => ({
   id: row.id,
   noSurat: row.no_surat,
@@ -73,7 +83,10 @@ export const petaKeluar = (row) => ({
   alasanBatal: row.alasan_batal,
   aksesBidang: [],
   letterNumberId: row.letter_number_id,
-  seq: row.letter_seq === undefined ? null : row.letter_seq,
+  seq:
+    row.letter_seq === null || row.letter_seq === undefined
+      ? seqDariNomor(row.no_surat)
+      : Number(row.letter_seq),
   letterRowVersion: row.letter_row_version,
   dibuatPada: row.dibuat_pada,
   diubahPada: row.diubah_pada
@@ -111,8 +124,12 @@ export const daftarSuratKeluar = async ({
   arah = 'desc'
 } = {}) => {
   const filter = terjemahWhere(where, PETA_WHERE);
+  const simbol = arahUrut(arah);
   const urut = kolomUrut(field, PETA_URUT, 'tglSurat');
-  const sql = `${SELECT_KELUAR} ${filter.sql} ORDER BY ${urut} ${arahUrut(arah)} LIMIT ?`;
+  // Surat tanpa nomor urut selalu di akhir, termasuk pada urutan menaik.
+  const klausaUrut =
+    field === 'seq' ? `letter_numbers.seq IS NULL, letter_numbers.seq ${simbol}` : `${urut} ${simbol}`;
+  const sql = `${SELECT_KELUAR} ${filter.sql} ORDER BY ${klausaUrut} LIMIT ?`;
   const rows = await query(sql, [...filter.params, batasLimit(limit, 2000)]);
   return lampirkanAksesKeluar(rows.map(petaKeluar));
 };
@@ -162,3 +179,33 @@ export const cariSuratKeluarByNomor = async (nomor) => {
 
 export const tandaiDibatalkan = (id, alasan, tambahan = {}) =>
   ubahSuratKeluar(id, { status: 'Dibatalkan', alasanBatal: String(alasan || ''), ...tambahan });
+
+// Rekap jumlah surat keluar aktif per bidang dan jenis klasifikasi (master
+// nomor). Dipakai dashboard untuk kartu per bidang dan rincian klasifikasi.
+export const rekapKlasifikasiKeluar = async ({ where = [] } = {}) => {
+  const filter = terjemahWhere(where, PETA_WHERE);
+  const sambung = filter.sql ? `${filter.sql} AND` : 'WHERE';
+  const rows = await query(
+    `SELECT surat_keluar.bidang_pembuat_kode AS bidang,
+            surat_keluar.jenis_id AS jenis_id,
+            COALESCE(master_nomor.nama, 'Tanpa klasifikasi') AS nama,
+            COALESCE(master_nomor.kode, '') AS kode,
+            COALESCE(master_nomor.golongan, surat_keluar.golongan) AS golongan,
+            COUNT(*) AS jumlah
+       FROM surat_keluar
+       LEFT JOIN master_nomor ON master_nomor.id = surat_keluar.jenis_id
+       ${sambung} surat_keluar.status = 'Aktif'
+      GROUP BY surat_keluar.bidang_pembuat_kode, surat_keluar.jenis_id,
+               master_nomor.nama, master_nomor.kode, master_nomor.golongan, surat_keluar.golongan
+      ORDER BY surat_keluar.bidang_pembuat_kode ASC, jumlah DESC, nama ASC`,
+    filter.params
+  );
+  return rows.map((row) => ({
+    bidang: row.bidang || '',
+    jenisId: row.jenis_id === null || row.jenis_id === undefined ? null : String(row.jenis_id),
+    kode: row.kode || '',
+    nama: row.nama || 'Tanpa klasifikasi',
+    golongan: row.golongan || '',
+    jumlah: Number(row.jumlah) || 0
+  }));
+};

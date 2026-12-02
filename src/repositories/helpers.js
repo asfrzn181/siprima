@@ -7,6 +7,11 @@ const OPERATOR = Object.freeze({
   '<': '<'
 });
 
+// Escape karakter khusus LIKE agar kata kunci pengguna dicari apa adanya.
+// Memakai '!' sebagai karakter escape agar tidak bergantung pada mode SQL
+// NO_BACKSLASH_ESCAPES.
+const escapeLike = (nilai) => String(nilai).replace(/[!%_]/g, (karakter) => `!${karakter}`);
+
 // Menerjemahkan filter gaya Firestore [field, operator, nilai] menjadi SQL.
 // `peta` memetakan nama field domain ke nama kolom, atau ke objek relasi
 // { tabel, fk, kolom, induk } untuk operator array-contains.
@@ -15,6 +20,24 @@ export const terjemahWhere = (daftar = [], peta = {}) => {
   const params = [];
 
   for (const [field, operator, nilai] of daftar) {
+    if (operator === 'contains-any') {
+      // field berupa daftar nama medan; satu kata kunci harus muncul pada
+      // salah satu kolom. Beberapa entri contains-any digabung dengan AND.
+      const kolom = (Array.isArray(field) ? field : [field]).map((nama) => {
+        const tujuan = peta[nama];
+        if (!tujuan || typeof tujuan !== 'string') {
+          throw new Error(`Field pencarian tidak dikenal: ${nama}`);
+        }
+        return tujuan;
+      });
+      const pola = `%${escapeLike(nilai)}%`;
+      bagian.push(
+        `(${kolom.map((nama) => `${nama} LIKE ? ESCAPE '!'`).join(' OR ')})`
+      );
+      params.push(...kolom.map(() => pola));
+      continue;
+    }
+
     const target = peta[field];
     if (!target) throw new Error(`Field filter tidak dikenal: ${field}`);
 

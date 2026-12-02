@@ -42,50 +42,26 @@
     <section class="panel">
       <div class="panel-heading">
         <div>
-          <h2>10 surat masuk terbaru</h2>
-          <p>Diurutkan menurut waktu pencatatan.</p>
-        </div>
-        <a class="button secondary small" href="./surat-masuk.html">Buka daftar</a>
-      </div>
-      <div class="table-wrap">
-        <table class="card-table">
-          <thead>
-            <tr>
-              <th scope="col">No. Urut</th>
-              <th scope="col">Nomor surat</th>
-              <th scope="col">Tanggal</th>
-              <th scope="col">Asal</th>
-              <th scope="col">Perihal</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody id="masuk-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-heading">
-        <div>
-          <h2>10 surat keluar terbaru</h2>
-          <p>Nomor terbit otomatis saat surat disimpan.</p>
+          <h2>Surat keluar per bidang</h2>
+          <p>Klik kartu bidang untuk melihat jenis klasifikasi yang paling sering dikeluarkan.</p>
         </div>
         <a class="button secondary small" href="./surat-keluar.html">Buka daftar</a>
       </div>
-      <div class="table-wrap">
-        <table class="card-table">
-          <thead>
-            <tr>
-              <th scope="col">No. Urut</th>
-              <th scope="col">Nomor surat</th>
-              <th scope="col">Tanggal</th>
-              <th scope="col">Tujuan</th>
-              <th scope="col">Perihal</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody id="keluar-body"></tbody>
-        </table>
+      <div id="bidang-grid" class="bidang-grid" aria-live="polite">
+        <p class="muted">Memuat ringkasan bidang…</p>
+      </div>
+    </section>
+
+    <section id="klasifikasi-panel" class="modal-panel" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="klasifikasi-title">
+        <div class="panel-heading">
+          <div>
+            <h2 id="klasifikasi-title">Klasifikasi surat</h2>
+            <p id="klasifikasi-note" class="muted"></p>
+          </div>
+          <button id="tutup-klasifikasi" class="button secondary" type="button">Tutup</button>
+        </div>
+        <div id="klasifikasi-list" class="klasifikasi-list"></div>
       </div>
     </section>
   </main>

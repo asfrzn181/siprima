@@ -525,6 +525,108 @@ fieldset {
   margin-top: var(--sp-3);
 }
 
+/* Metadata kecil di bawah isi sel, mis. waktu dibuat pada kolom Pembuat. */
+.cell-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------- dashboard per bidang */
+
+.bidang-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--sp-3);
+  padding-top: var(--sp-3);
+}
+
+.bidang-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.bidang-card:hover,
+.bidang-card:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.bidang-card strong { font-size: 30px; }
+.bidang-card .bidang-top { color: var(--ink); }
+.bidang-hint {
+  display: inline-block;
+  margin-top: var(--sp-2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.klasifikasi-list {
+  display: grid;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+.klasifikasi-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: var(--sp-3);
+  align-items: start;
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--line);
+}
+.klasifikasi-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.klasifikasi-rank {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.klasifikasi-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  align-items: baseline;
+}
+.klasifikasi-label strong { font-size: 13.5px; }
+.klasifikasi-kode {
+  padding: 1px 6px;
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.klasifikasi-bar {
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  background: var(--surface-alt);
+  border-radius: 999px;
+}
+.klasifikasi-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.klasifikasi-jumlah {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
 /* --------------------------------------------------------- tabel responsif */
 
 /* Kolom prioritas 3 disembunyikan lebih dulu pada layar menengah, lalu

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { terjemahWhere } from '../src/repositories/helpers.js';
 import { cocokPencarian, normalisasiPencarian, tokenPencarian } from '../src/utils/pencarian.js';
 
 const MEDAN = ['noSurat', 'hal', 'tujuan', 'isiRingkas'];
@@ -42,4 +43,26 @@ test('pencarian toleran terhadap tanda baca', () => {
 test('kata kunci kosong selalu cocok', () => {
   assert.equal(cocokPencarian(surat, MEDAN, ''), true);
   assert.equal(cocokPencarian(surat, MEDAN, '   '), true);
+});
+
+test('contains-any menghasilkan OR antar kolom dan meng-escape wildcard LIKE', () => {
+  const peta = { noSurat: 'surat_keluar.no_surat', hal: 'surat_keluar.hal' };
+  const hasil = terjemahWhere([[['noSurat', 'hal'], 'contains-any', 'AISYAH%']], peta);
+  assert.equal(
+    hasil.sql,
+    "WHERE (surat_keluar.no_surat LIKE ? ESCAPE '!' OR surat_keluar.hal LIKE ? ESCAPE '!')"
+  );
+  assert.deepEqual(hasil.params, ['%AISYAH!%%', '%AISYAH!%%']);
+});
+
+test('beberapa kata kunci digabung dengan AND', () => {
+  const hasil = terjemahWhere(
+    [
+      [['hal'], 'contains-any', 'aisyah'],
+      [['hal'], 'contains-any', 'utami']
+    ],
+    { hal: 'hal' }
+  );
+  assert.equal(hasil.sql, "WHERE (hal LIKE ? ESCAPE '!') AND (hal LIKE ? ESCAPE '!')");
+  assert.deepEqual(hasil.params, ['%aisyah%', '%utami%']);
 });

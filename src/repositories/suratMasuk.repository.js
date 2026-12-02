@@ -9,6 +9,7 @@ const PETA_WHERE = {
   dibuatPada: 'surat_masuk.dibuat_pada',
   noSurat: 'surat_masuk.no_surat',
   hal: 'surat_masuk.hal',
+  isiRingkas: 'surat_masuk.isi_ringkas',
   asal: 'surat_masuk.asal',
   tujuan: 'surat_masuk.tujuan',
   aksesBidang: {

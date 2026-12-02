@@ -4,7 +4,7 @@ import { daftarSuratKeluar, eksporSuratKeluar, kedaluwarsaNomor } from '../api/s
 import { badge, renderShell, showToast } from '../components/ui.js';
 import { pesanTabel } from '../utils/dom.js';
 import { eksporExcel } from '../utils/excel.js';
-import { formatStatusKind, formatTanggal } from '../utils/format.js';
+import { formatStatusKind, formatTanggal, formatWaktu } from '../utils/format.js';
 import { siapkanForm } from './suratKeluarForm.js';
 
 const sesi = await wajibMasuk();
@@ -22,7 +22,6 @@ const next = document.querySelector('#next');
 
 let halaman = 1;
 let totalHalaman = 1;
-let limitHalaman = 10;
 let filter = {
   search: '',
   sifat: 'semua',
@@ -81,9 +80,8 @@ const render = () => {
     pesanTabel(body, 9, 'Tidak ada surat sesuai filter.');
     return;
   }
-  const mulai = (halaman - 1) * limitHalaman;
   body.replaceChildren(
-    ...items.map((item, index) => {
+    ...items.map((item) => {
       const baris = document.createElement('tr');
       const sifat = document.createElement('td');
       sifat.append(
@@ -91,6 +89,13 @@ const render = () => {
       );
       const status = document.createElement('td');
       status.append(badge(item.status || 'Aktif', formatStatusKind(item.status)));
+      const pembuat = document.createElement('td');
+      const namaPembuat = document.createElement('span');
+      namaPembuat.textContent = namaBidang(item.bidangPembuat);
+      const waktuDibuat = document.createElement('small');
+      waktuDibuat.className = 'cell-meta';
+      waktuDibuat.textContent = item.dibuatPada ? formatWaktu(item.dibuatPada) : '';
+      pembuat.append(namaPembuat, waktuDibuat);
       const aksi = document.createElement('td');
       const detail = document.createElement('button');
       detail.className = 'button small secondary';
@@ -105,12 +110,12 @@ const render = () => {
       });
       aksi.append(detail);
       baris.append(
-        sel(String(mulai + index + 1)),
+        sel(item.seq ? String(item.seq) : '—'),
         sel(item.noSurat),
         sel(formatTanggal(item.tglSurat)),
         sel(item.tujuan),
         sel(item.hal),
-        sel(namaBidang(item.bidangPembuat)),
+        pembuat,
         sifat,
         status,
         aksi
@@ -126,7 +131,6 @@ const muat = async () => {
     const hasil = await daftarSuratKeluar({ ...filter, page: halaman });
     items = hasil.items;
     totalHalaman = hasil.pagination.totalPages;
-    limitHalaman = hasil.pagination.limit || 10;
     render();
     prev.disabled = halaman <= 1;
     next.disabled = halaman >= totalHalaman;
@@ -186,13 +190,14 @@ document.querySelector('#export').addEventListener('click', async () => {
   try {
     const data = await eksporSuratKeluar(filter);
     const rows = data.map((item, index) => ({
-      'No. Urut': index + 1,
+      'No. Urut': item.seq || index + 1,
       'No. Surat': item.noSurat,
       'Tanggal Surat': formatTanggal(item.tglSurat),
       Tujuan: item.tujuan,
       Hal: item.hal,
       'Isi Ringkas': item.isiRingkas,
       'Bidang Pembuat': namaBidang(item.bidangPembuat),
+      'Dibuat Pada': formatWaktu(item.dibuatPada),
       Sifat: item.sifat,
       Status: item.status
     }));

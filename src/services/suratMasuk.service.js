@@ -22,7 +22,7 @@ import {
   lingkupData
 } from '../utils/akses.js';
 import { potongHalaman } from '../utils/pagination.js';
-import { cocokPencarian } from '../utils/pencarian.js';
+import { tokenPencarian } from '../utils/pencarian.js';
 import { serialisasi } from '../utils/serialisasi.js';
 import { tanggalInput } from '../utils/tanggal.js';
 
@@ -74,15 +74,22 @@ const urutkan = (items, field) =>
     return waktu(nilaiB) - waktu(nilaiA);
   });
 
-const cariFleksibel = (items, kunci) =>
-  items.filter((item) => cocokPencarian(item, ['noSurat', 'hal', 'asal', 'tujuan', 'isiRingkas'], kunci));
+const MEDAN_CARI = ['noSurat', 'hal', 'asal', 'tujuan', 'isiRingkas'];
+
+const whereCari = (profil, mode, filter) => {
+  const daftar = whereMode(profil, mode, filter);
+  tokenPencarian(filter.search).forEach((kata) => {
+    daftar.push([MEDAN_CARI, 'contains-any', kata]);
+  });
+  return daftar;
+};
 
 const muatSemua = async (profil, filter) => {
   const punyaTanggal = Boolean(filter.tglMulai || filter.tglSelesai);
   const hasil = await Promise.all(
     modeUntuk(profil, filter.sifat).map((mode) =>
       daftarSuratMasuk({
-        where: whereMode(profil, mode, filter),
+        where: filter.search ? whereCari(profil, mode, filter) : whereMode(profil, mode, filter),
         field: punyaTanggal ? 'tglTerima' : 'dibuatPada',
         limit: PAGINATION.MAX_SCAN
       })
@@ -94,9 +101,7 @@ const muatSemua = async (profil, filter) => {
 
 export const daftarMasuk = async (profil, filter) => {
   const punyaTanggal = Boolean(filter.tglMulai || filter.tglSelesai);
-  let semua = await muatSemua(profil, filter);
-  if (filter.search) semua = cariFleksibel(semua, filter.search);
-  semua = urutkan(semua, punyaTanggal ? 'tglTerima' : 'dibuatPada');
+  const semua = urutkan(await muatSemua(profil, filter), punyaTanggal ? 'tglTerima' : 'dibuatPada');
   const { items, pagination } = potongHalaman(semua, { page: filter.page, limit: filter.limit });
   return { items: items.map((item) => serialisasi(item)), pagination };
 };
