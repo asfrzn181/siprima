@@ -37,7 +37,10 @@ export const pastikanCsrf = async () => {
   return state.csrf;
 };
 
-export const request = async (jalur, { method = 'GET', body = null, formData = null } = {}) => {
+export const request = async (
+  jalur,
+  { method = 'GET', body = null, formData = null, tanpaLogoutSesi = false } = {}
+) => {
   const headers = { Accept: 'application/json' };
   if (body !== null) {
     headers['Content-Type'] = 'application/json';
@@ -57,7 +60,7 @@ export const request = async (jalur, { method = 'GET', body = null, formData = n
   });
 
   const hasil = await bacaJson(respons);
-  if (respons.status === 401 && !jalur.startsWith('/auth/login')) {
+  if (respons.status === 401 && !jalur.startsWith('/auth/login') && !tanpaLogoutSesi) {
     state.csrf = '';
     tanganiSesiHilang();
   }
@@ -71,11 +74,11 @@ export const request = async (jalur, { method = 'GET', body = null, formData = n
 };
 
 export const api = {
-  get: (jalur) => request(jalur),
-  post: (jalur, body = {}) => request(jalur, { method: 'POST', body }),
-  put: (jalur, body = {}) => request(jalur, { method: 'PUT', body }),
-  hapus: (jalur) => request(jalur, { method: 'DELETE' }),
-  unggah: (jalur, formData) => request(jalur, { method: 'POST', formData }),
+  get: (jalur, opsi = {}) => request(jalur, { ...opsi }),
+  post: (jalur, body = {}, opsi = {}) => request(jalur, { method: 'POST', body, ...opsi }),
+  put: (jalur, body = {}, opsi = {}) => request(jalur, { method: 'PUT', body, ...opsi }),
+  hapus: (jalur, opsi = {}) => request(jalur, { method: 'DELETE', ...opsi }),
+  unggah: (jalur, formData, opsi = {}) => request(jalur, { method: 'POST', formData, ...opsi }),
   hapusToken: () => {
     state.csrf = '';
   }

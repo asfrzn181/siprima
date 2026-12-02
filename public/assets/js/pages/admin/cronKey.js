@@ -66,7 +66,10 @@ const renderKunci = (kunci) => {
 const muat = async () => {
   selKosong('Memuat kunci API cron...');
   try {
-    const [daftarJobs, daftarKunci] = await Promise.all([api.get('/cron/admin/jobs'), api.get('/cron/keys')]);
+    const [daftarJobs, daftarKunci] = await Promise.all([
+      api.get('/cron/admin/jobs', { tanpaLogoutSesi: true }),
+      api.get('/cron/keys', { tanpaLogoutSesi: true })
+    ]);
     daftarJob = daftarJobs || [];
     wadahJob.replaceChildren();
     for (const job of daftarJob) {
@@ -101,7 +104,7 @@ const buat = async (event) => {
     return;
   }
   try {
-    const hasil = await api.post('/cron/keys', { name: nama, allowedJobs: izin });
+    const hasil = await api.post('/cron/keys', { name: nama, allowedJobs: izin }, { tanpaLogoutSesi: true });
     const key = hasil?.key;
     if (key) {
       fieldKey.value = key;
@@ -117,7 +120,7 @@ const buat = async (event) => {
 
 const cabut = async (id) => {
   try {
-    await api.hapus(`/cron/keys/${encodeURIComponent(id)}`);
+    await api.hapus(`/cron/keys/${encodeURIComponent(id)}`, { tanpaLogoutSesi: true });
     showToast('Kunci API cron dicabut.');
     await muat();
   } catch (error) {
