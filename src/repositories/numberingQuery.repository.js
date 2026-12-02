@@ -1,7 +1,9 @@
 import { one, query } from '../config/db.js';
+import { STATUS_NOMOR } from '../constants/index.js';
 import { cariNomor } from './master.repository.js';
 import {
   bangunNomor,
+  normalisasiMenu,
   petaNomor,
   siapkanKonteks,
   tersediaNomor
@@ -13,6 +15,31 @@ import {
   normalizeGolongan,
   renderNomor
 } from '../utils/nomor.js';
+import { tanggalMurni, tahunJakarta } from '../utils/tanggal.js';
+
+// Menu penomoran dianggap "tetangga aktif" bila bukan VOID dan punya tanggal.
+const nomorAktif = (row) => Boolean(row) && row.status !== STATUS_NOMOR.VOID && Boolean(row.letter_date);
+
+// Tetangga aktif terdekat di kiri/kanan satu urutan; nomor VOID/bolong tidak dihitung.
+const tetanggaAktifLokal = (peta, maks, seq) => {
+  let sebelum = null;
+  for (let i = seq - 1; i >= 1; i -= 1) {
+    const row = peta.get(i);
+    if (nomorAktif(row)) {
+      sebelum = row;
+      break;
+    }
+  }
+  let sesudah = null;
+  for (let i = seq + 1; i <= maks; i += 1) {
+    const row = peta.get(i);
+    if (nomorAktif(row)) {
+      sesudah = row;
+      break;
+    }
+  }
+  return { sebelum, sesudah };
+};
 
 export const cariNomorByFullNumber = async (fullNumber) => {
   const row = await one('SELECT * FROM letter_numbers WHERE full_number = ? LIMIT 1', [
@@ -132,4 +159,85 @@ export const verifikasiUrutan = async (tahun, scopeKey = null) => {
   }
 
   return { tahun: Number(tahun), total: rows.length, issues, celah };
+};
+
+// Murni: hitung nomor kosong & nomor batal dari daftar baris letter_numbers.
+// `rows` adalah objek petaNomor (seq, status, letter_date, full_number, void_reason).
+export const hitungNomorKosong = (rows, lastSeq = 0) => {
+  const peta = new Map(rows.map((row) => [Number(row.seq), row]));
+  const maks = rows.reduce((m, row) => Math.max(m, Number(row.seq)), 0);
+  const items = [];
+
+  for (let seq = 1; seq <= maks; seq += 1) {
+    const row = peta.get(seq);
+    const { sebelum, sesudah } = tetanggaAktifLokal(peta, maks, seq);
+    const sebelumTgl = sebelum ? tanggalMurni(sebelum.letter_date) : null;
+    const sesudahTgl = sesudah ? tanggalMurni(sesudah.letter_date) : null;
+    const tanggalMulai = sebelumTgl;
+    const tanggalSelesai = sesudahTgl;
+
+    if (!row) {
+      const tanggal = sebelumTgl || sesudahTgl || null;
+      const batasSebelum = sebelum ? `nomor ${sebelum.seq} (${sebelumTgl || '-'})` : null;
+      const batasSesudah = sesudah ? `nomor ${sesudah.seq} (${sesudahTgl || '-'})` : null;
+      const keterangan = sebelum && sesudah
+        ? `Di antara ${batasSebelum} dan ${batasSesudah}.`
+        : sebelum
+          ? `Setelah ${batasSebelum}; tanpa batas atas.`
+          : sesudah
+            ? `Sebelum ${batasSesudah}; tanpa batas bawah.`
+            : 'Nomor kosong dalam tahun ini.';
+      items.push({
+        seq,
+        sumber: 'BOLONG',
+        nomor: '',
+        tanggal,
+        tanggalMulai,
+        tanggalSelesai,
+        keterangan,
+        alasan: '',
+        diBawahCounter: seq <= lastSeq
+      });
+      continue;
+    }
+
+    if (row.status === STATUS_NOMOR.VOID) {
+      const tanggal = tanggalMurni(row.letter_date);
+      const alasan = row.void_reason ? String(row.void_reason).trim() : '';
+      items.push({
+        seq,
+        sumber: 'BATAL',
+        nomor: row.full_number || '',
+        tanggal,
+        tanggalMulai,
+        tanggalSelesai,
+        keterangan: alasan ? `Dibatalkan: ${alasan}` : 'Dibatalkan.',
+        alasan,
+        diBawahCounter: false
+      });
+    }
+  }
+
+  return { maks, items };
+};
+
+export const cariNomorKosong = async ({ menu = MENU_NOMOR.SURAT_KELUAR, tahun } = {}) => {
+  const menuFinal = normalisasiMenu(menu);
+  const tahunNum = Number(tahun) || tahunJakarta();
+  const rows = (
+    await query(
+      `SELECT id, seq, status, letter_date, voided_at, void_reason, full_number, tahun
+         FROM letter_numbers WHERE menu = ? AND tahun = ? ORDER BY seq ASC`,
+      [menuFinal, tahunNum]
+    )
+  ).map(petaNomor);
+
+  const counterRows = await query(
+    'SELECT last_seq FROM letter_counters WHERE tahun = ? AND scope_key = ?',
+    [tahunNum, menuFinal]
+  );
+  const lastSeq = counterRows.length ? Number(counterRows[0].last_seq) : 0;
+  const { items } = hitungNomorKosong(rows, lastSeq);
+
+  return { tahun: tahunNum, menu: menuFinal, counter: lastSeq, items };
 };

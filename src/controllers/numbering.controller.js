@@ -2,6 +2,7 @@ import {
   cariNomorLengkap,
   daftarTersedia,
   kedaluwarsa,
+  nomorKosong as layananNomorKosong,
   pratinjau,
   verifikasi
 } from '../services/numbering.service.js';
@@ -21,3 +22,6 @@ export const verifikasiNomor = async (req, res) =>
 
 export const cariNomor = async (req, res) =>
   kirimSukses(res, { data: await cariNomorLengkap(req.query.nomor) });
+
+export const nomorKosong = async (req, res) =>
+  kirimSukses(res, { data: await layananNomorKosong(req.query) });

@@ -1,6 +1,6 @@
 import { punyaIzin, wajibMasuk } from '../api/client.js';
 import { daftarBidang } from '../api/master.api.js';
-import { daftarSuratKeluar, eksporSuratKeluar, kedaluwarsaNomor } from '../api/suratKeluar.api.js';
+import { daftarNomorKosong, daftarSuratKeluar, eksporSuratKeluar, kedaluwarsaNomor } from '../api/suratKeluar.api.js';
 import { badge, renderShell, showToast } from '../components/ui.js';
 import { pesanTabel } from '../utils/dom.js';
 import { eksporExcel } from '../utils/excel.js';
@@ -74,6 +74,86 @@ const sel = (teks) => {
   td.textContent = teks || '—';
   return td;
 };
+
+// ===== Modal Nomor kosong & nomor batal =====
+const nomorPanel = document.querySelector('#nomor-panel');
+const nomorForm = document.querySelector('#nomor-form');
+const nomorBody = document.querySelector('#nomor-body');
+const nomorNote = document.querySelector('#nomor-note');
+
+const rentangTanggal = (mulai, selesai) => {
+  const bawah = mulai ? formatTanggal(mulai) : null;
+  const atas = selesai ? formatTanggal(selesai) : null;
+  if (bawah && atas) return `${bawah} – ${atas}`;
+  if (bawah) return `dari ${bawah}`;
+  if (atas) return `sampai ${atas}`;
+  return '—';
+};
+
+const renderNomorKosong = (items) => {
+  if (!items.length) {
+    pesanTabel(nomorBody, 6, 'Tidak ada nomor kosong atau nomor batal untuk tahun ini.');
+    return;
+  }
+  nomorBody.replaceChildren(
+    ...items.map((item) => {
+      const baris = document.createElement('tr');
+      const jenis = document.createElement('td');
+      jenis.append(
+        badge(item.sumber === 'BATAL' ? 'Batal' : 'Kosong', item.sumber === 'BATAL' ? 'danger' : 'muted')
+      );
+      const keterangan = item.diBawahCounter
+        ? `${item.keterangan} Di bawah counter; perlu menyesuaikan Counter Nomor.`
+        : item.keterangan;
+      baris.append(
+        sel(String(item.seq)),
+        jenis,
+        sel(item.nomor || '—'),
+        sel(formatTanggal(item.tanggal)),
+        sel(rentangTanggal(item.tanggalMulai, item.tanggalSelesai)),
+        sel(keterangan)
+      );
+      return baris;
+    })
+  );
+};
+
+const muatNomorKosong = async () => {
+  const tahun = nomorForm.elements.tahun.value || String(new Date().getFullYear());
+  nomorNote.textContent = 'Memuat…';
+  try {
+    const hasil = await daftarNomorKosong({ menu: 'SURAT_KELUAR', tahun });
+    const items = Array.isArray(hasil?.items) ? hasil.items : [];
+    renderNomorKosong(items);
+    nomorNote.textContent =
+      `Tahun ${hasil.tahun ?? tahun} · ${items.length} nomor · Counter ${hasil.counter ?? 0}`;
+  } catch (error) {
+    pesanTabel(nomorBody, 6, error.message || 'Gagal memuat.');
+    nomorNote.textContent = 'Gagal memuat data.';
+  }
+};
+
+const tutupNomor = () => {
+  nomorPanel.hidden = true;
+};
+
+document.querySelector('#cek-nomor').addEventListener('click', () => {
+  nomorForm.elements.tahun.value = String(new Date().getFullYear());
+  nomorPanel.hidden = false;
+  nomorForm.elements.tahun.focus();
+  muatNomorKosong();
+});
+document.querySelector('#tutup-nomor').addEventListener('click', tutupNomor);
+nomorForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  await muatNomorKosong();
+});
+nomorPanel.addEventListener('click', (event) => {
+  if (event.target === nomorPanel) tutupNomor();
+});
+nomorPanel.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') tutupNomor();
+});
 
 const render = () => {
   if (!items.length) {

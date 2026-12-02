@@ -7,7 +7,7 @@ import { verifikasiCsrf } from '../middlewares/csrf.js';
 import { izinkan, wajibIzin } from '../middlewares/role.js';
 import { validasi } from '../middlewares/validate.js';
 import { skemaCariNomorLengkap, skemaVerifikasiNomor } from '../validators/master.validator.js';
-import { skemaReservasi, skemaTersediaNomor } from '../validators/suratKeluar.validator.js';
+import { skemaNomorKosong, skemaReservasi, skemaTersediaNomor } from '../validators/suratKeluar.validator.js';
 
 export const numberingRouter = Router();
 
@@ -18,6 +18,12 @@ numberingRouter.get(
   izinkan(PERAN.ADMIN, PERAN.OPERATOR, PERAN.BIDANG, PERAN.PIMPINAN),
   validasi(skemaTersediaNomor, 'query'),
   controller.tersedia
+);
+numberingRouter.get(
+  '/kosong',
+  izinkan(PERAN.ADMIN, PERAN.OPERATOR, PERAN.BIDANG, PERAN.PIMPINAN),
+  validasi(skemaNomorKosong, 'query'),
+  controller.nomorKosong
 );
 numberingRouter.get(
   '/cari',

@@ -29,5 +29,7 @@ export const eksporSuratKeluar = (filter) =>
 
 export const pratinjauNomor = (data) => api.post('/nomor/pratinjau', data);
 export const nomorTersedia = (filter) => api.get(`/nomor/tersedia${bangunQuery(filter)}`);
+export const daftarNomorKosong = (filter = {}) =>
+  api.get(`/nomor/kosong${bangunQuery(filter)}`);
 export const kedaluwarsaNomor = () => api.post('/nomor/kedaluwarsa');
 export const cariNomorLengkap = (nomor) => api.get(`/nomor/cari${bangunQuery({ nomor })}`);

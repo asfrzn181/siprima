@@ -14,6 +14,7 @@ import {
 } from '../repositories/numberingLanjutan.repository.js';
 import {
   cariNomorByFullNumber,
+  cariNomorKosong,
   cariRegisterNomor,
   pratinjauNomor,
   verifikasiUrutan
@@ -138,6 +139,13 @@ export const perbaruiMetadata = ({ surat, changes, profil }) =>
   });
 
 export const verifikasi = (tahun, scope) => verifikasiUrutan(tahun, scope);
+
+// Laporan nomor kosong & nomor batal (nomor urut + tanggal disarankan).
+export const nomorKosong = (payload = {}) =>
+  cariNomorKosong({
+    menu: payload.menu || MENU_NOMOR.SURAT_KELUAR,
+    tahun: payload.tahun
+  });
 
 export const cariNomorLengkap = async (nomor) => {
   const hasil = await cariNomorByFullNumber(nomor);

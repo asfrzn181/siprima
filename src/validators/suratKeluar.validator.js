@@ -49,6 +49,11 @@ export const skemaTersediaNomor = z.object({
   sifat: z.enum([SIFAT.BIASA, SIFAT.TERBATAS, SIFAT.RAHASIA, SIFAT.SANGAT_RAHASIA]).optional()
 });
 
+export const skemaNomorKosong = z.object({
+  menu: z.enum(['SURAT_KELUAR', 'SK', 'SE']).default('SURAT_KELUAR'),
+  tahun: z.coerce.number().int().min(2000).max(2100).optional()
+});
+
 export const skemaBatal = z.object({
   alasan: z
     .string()

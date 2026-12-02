@@ -56,6 +56,7 @@
           <p id="list-note" class="muted"></p>
         </div>
         <div class="toolbar">
+          <button id="cek-nomor" class="button secondary" type="button">Nomor kosong/batal</button>
           <button id="export" class="button secondary" type="button">Ekspor Excel</button>
           <button id="refresh" class="button secondary" type="button">Muat ulang</button>
         </div>
@@ -74,6 +75,32 @@
         <button id="prev" class="button secondary" type="button" disabled>Sebelumnya</button>
         <span id="page-label">Halaman 1</span>
         <button id="next" class="button secondary" type="button" disabled>Berikutnya</button>
+      </div>
+    </section>
+
+    <section id="nomor-panel" class="modal-panel" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="nomor-title">
+        <div class="panel-heading">
+          <div>
+            <h2 id="nomor-title">Nomor kosong &amp; nomor batal</h2>
+            <p id="nomor-note" class="muted"></p>
+          </div>
+          <button id="tutup-nomor" class="button secondary" type="button">Tutup</button>
+        </div>
+        <form id="nomor-form" class="filter-grid">
+          <label>Tahun<input name="tahun" type="number" min="2000" max="2100" required></label>
+          <div class="filter-actions"><button class="button primary" type="submit">Tampilkan</button></div>
+        </form>
+        <p class="muted">
+          Nomor urut yang kosong (tidak terpakai) atau sudah dibatalkan dapat dipakai untuk surat baru.
+          Tanggal disarankan membantu memilih tanggal yang tetap kronologis dengan nomor sebelum dan sesudahnya.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>No. Urut</th><th>Jenis</th><th>Nomor</th><th>Tanggal disarankan</th><th>Rentang tanggal</th><th>Keterangan</th></tr></thead>
+            <tbody id="nomor-body"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
