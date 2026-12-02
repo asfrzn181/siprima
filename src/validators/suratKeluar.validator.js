@@ -72,7 +72,8 @@ export const skemaFilterSuratKeluar = skemaPagination.extend({
   status: z.enum(['semua', STATUS_KELUAR.AKTIF, STATUS_KELUAR.DIBATALKAN]).default('semua'),
   bidang: z.string().trim().max(40).default(''),
   tglMulai: tanggalOpsional,
-  tglSelesai: tanggalOpsional
+  tglSelesai: tanggalOpsional,
+  urut: z.enum(['tanggal_desc', 'tanggal_asc', 'nomor_desc', 'nomor_asc']).default('tanggal_desc')
 });
 
 // Ekspor selalu mengambil seluruh data (dibatasi PAGINATION.MAX_EXPORT di

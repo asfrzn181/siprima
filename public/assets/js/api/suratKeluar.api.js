@@ -9,6 +9,7 @@ const query = (filter = {}) =>
     bidang: filter.bidang || '',
     tglMulai: filter.tglMulai ? tanggalQuery(filter.tglMulai) : '',
     tglSelesai: filter.tglSelesai ? tanggalQuery(filter.tglSelesai, true) : '',
+    urut: filter.urut || 'tanggal_desc',
     page: filter.page || 1,
     limit: filter.limit || 10
   });

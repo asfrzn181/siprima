@@ -23,8 +23,15 @@ const PETA_URUT = {
   dibuatPada: 'surat_keluar.dibuat_pada',
   noSurat: 'surat_keluar.no_surat',
   hal: 'surat_keluar.hal',
-  tujuan: 'surat_keluar.tujuan'
+  tujuan: 'surat_keluar.tujuan',
+  seq: 'letter_numbers.seq'
 };
+
+// Surat keluar menyimpan nomor pada letter_numbers. Join ini dipakai untuk
+// menampilkan/mengurutkan nomor urut (seq) tanpa mengubah struktur tabel.
+const SELECT_KELUAR = `SELECT surat_keluar.*, letter_numbers.seq AS letter_seq
+  FROM surat_keluar
+  LEFT JOIN letter_numbers ON letter_numbers.id = surat_keluar.letter_number_id`;
 
 const KOLOM = {
   noSurat: 'no_surat',
@@ -66,6 +73,7 @@ export const petaKeluar = (row) => ({
   alasanBatal: row.alasan_batal,
   aksesBidang: [],
   letterNumberId: row.letter_number_id,
+  seq: row.letter_seq === undefined ? null : row.letter_seq,
   letterRowVersion: row.letter_row_version,
   dibuatPada: row.dibuat_pada,
   diubahPada: row.diubah_pada
@@ -90,7 +98,7 @@ export const lampirkanAksesKeluar = async (rows) => {
 };
 
 export const cariSuratKeluar = async (id) => {
-  const row = await one('SELECT * FROM surat_keluar WHERE id = ?', [id]);
+  const row = await one(`${SELECT_KELUAR} WHERE surat_keluar.id = ?`, [id]);
   if (!row) return null;
   const [hasil] = await lampirkanAksesKeluar([petaKeluar(row)]);
   return hasil;
@@ -104,7 +112,7 @@ export const daftarSuratKeluar = async ({
 } = {}) => {
   const filter = terjemahWhere(where, PETA_WHERE);
   const urut = kolomUrut(field, PETA_URUT, 'tglSurat');
-  const sql = `SELECT surat_keluar.* FROM surat_keluar ${filter.sql} ORDER BY ${urut} ${arahUrut(arah)} LIMIT ?`;
+  const sql = `${SELECT_KELUAR} ${filter.sql} ORDER BY ${urut} ${arahUrut(arah)} LIMIT ?`;
   const rows = await query(sql, [...filter.params, batasLimit(limit, 2000)]);
   return lampirkanAksesKeluar(rows.map(petaKeluar));
 };
@@ -144,7 +152,7 @@ export const ubahSuratKeluar = async (id, data) => {
 };
 
 export const cariSuratKeluarByNomor = async (nomor) => {
-  const row = await one('SELECT * FROM surat_keluar WHERE no_surat = ? LIMIT 1', [
+  const row = await one(`${SELECT_KELUAR} WHERE surat_keluar.no_surat = ? LIMIT 1`, [
     String(nomor || '').trim()
   ]);
   if (!row) return null;

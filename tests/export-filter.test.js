@@ -33,3 +33,14 @@ test('ekspor surat keluar menerima limit besar dan mengabaikan pagination', () =
   assert.equal(hasil.data.sifat, 'semua');
   assert.equal(hasil.data.status, 'semua');
 });
+
+test('filter surat keluar menerima pilihan urutan tanggal dan nomor urut', () => {
+  const dasar = { ...queryEkspor, limit: '10' };
+  for (const urut of ['tanggal_desc', 'tanggal_asc', 'nomor_desc', 'nomor_asc']) {
+    const hasil = skemaFilterSuratKeluar.safeParse({ ...dasar, urut });
+    assert.equal(hasil.success, true);
+    assert.equal(hasil.data.urut, urut);
+  }
+  assert.equal(skemaFilterSuratKeluar.safeParse({ ...dasar, urut: 'acak' }).success, false);
+  assert.equal(skemaFilterSuratKeluar.safeParse(dasar).data.urut, 'tanggal_desc');
+});

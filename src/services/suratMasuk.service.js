@@ -22,6 +22,7 @@ import {
   lingkupData
 } from '../utils/akses.js';
 import { potongHalaman } from '../utils/pagination.js';
+import { cocokPencarian } from '../utils/pencarian.js';
 import { serialisasi } from '../utils/serialisasi.js';
 import { tanggalInput } from '../utils/tanggal.js';
 
@@ -73,52 +74,29 @@ const urutkan = (items, field) =>
     return waktu(nilaiB) - waktu(nilaiA);
   });
 
-const cariPrefix = async (profil, filter) => {
-  const kunci = filter.search;
-  const medan = ['noSurat', 'hal', 'asal', 'tujuan'];
-  const hasil = [];
-  for (const medanCari of medan) {
-    for (const mode of modeUntuk(profil, filter.sifat)) {
-      const where = [
-        ...whereMode(profil, mode, { status: filter.status, bidang: filter.bidang }),
-        [medanCari, '>=', kunci],
-        [medanCari, '<=', `${kunci}\uf8ff`]
-      ];
-      try {
-        const potongan = await daftarSuratMasuk({
-          where,
-          field: medanCari,
-          arah: 'asc',
-          limit: 100
-        });
-        hasil.push(...potongan);
-      } catch {
-        // Abaikan medan yang belum memiliki indeks komposit; medan lain tetap dicari.
-      }
-    }
-  }
-  const unik = new Map(hasil.map((item) => [item.id, item]));
-  return urutkan([...unik.values()], 'dibuatPada');
+const cariFleksibel = (items, kunci) =>
+  items.filter((item) => cocokPencarian(item, ['noSurat', 'hal', 'asal', 'tujuan', 'isiRingkas'], kunci));
+
+const muatSemua = async (profil, filter) => {
+  const punyaTanggal = Boolean(filter.tglMulai || filter.tglSelesai);
+  const hasil = await Promise.all(
+    modeUntuk(profil, filter.sifat).map((mode) =>
+      daftarSuratMasuk({
+        where: whereMode(profil, mode, filter),
+        field: punyaTanggal ? 'tglTerima' : 'dibuatPada',
+        limit: PAGINATION.MAX_SCAN
+      })
+    )
+  );
+  const unik = new Map(hasil.flat().map((item) => [item.id, item]));
+  return [...unik.values()];
 };
 
 export const daftarMasuk = async (profil, filter) => {
   const punyaTanggal = Boolean(filter.tglMulai || filter.tglSelesai);
-  let semua;
-  if (filter.search) {
-    semua = await cariPrefix(profil, filter);
-  } else {
-    const hasil = await Promise.all(
-      modeUntuk(profil, filter.sifat).map((mode) =>
-        daftarSuratMasuk({
-          where: whereMode(profil, mode, filter),
-          field: punyaTanggal ? 'tglTerima' : 'dibuatPada',
-          limit: PAGINATION.MAX_SCAN
-        })
-      )
-    );
-    const unik = new Map(hasil.flat().map((item) => [item.id, item]));
-    semua = urutkan([...unik.values()], punyaTanggal ? 'tglTerima' : 'dibuatPada');
-  }
+  let semua = await muatSemua(profil, filter);
+  if (filter.search) semua = cariFleksibel(semua, filter.search);
+  semua = urutkan(semua, punyaTanggal ? 'tglTerima' : 'dibuatPada');
   const { items, pagination } = potongHalaman(semua, { page: filter.page, limit: filter.limit });
   return { items: items.map((item) => serialisasi(item)), pagination };
 };

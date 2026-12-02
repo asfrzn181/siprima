@@ -23,7 +23,15 @@ const next = document.querySelector('#next');
 let halaman = 1;
 let totalHalaman = 1;
 let limitHalaman = 10;
-let filter = { search: '', sifat: 'semua', status: 'semua', bidang: 'semua' };
+let filter = {
+  search: '',
+  sifat: 'semua',
+  status: 'semua',
+  bidang: 'semua',
+  tglMulai: '',
+  tglSelesai: '',
+  urut: 'tanggal_desc'
+};
 let items = [];
 
 let bidang = [];
@@ -137,7 +145,10 @@ document.querySelector('#filter-form').addEventListener('submit', async (event) 
     search: data.search.trim(),
     sifat: data.sifat,
     status: data.status,
-    bidang: semuaBidang ? data.bidang : 'semua'
+    bidang: semuaBidang ? data.bidang : 'semua',
+    tglMulai: data.tglMulai || '',
+    tglSelesai: data.tglSelesai || '',
+    urut: data.urut || 'tanggal_desc'
   };
   halaman = 1;
   await muat();
@@ -145,7 +156,15 @@ document.querySelector('#filter-form').addEventListener('submit', async (event) 
 
 document.querySelector('#reset-filter').addEventListener('click', async () => {
   document.querySelector('#filter-form').reset();
-  filter = { search: '', sifat: 'semua', status: 'semua', bidang: 'semua' };
+  filter = {
+    search: '',
+    sifat: 'semua',
+    status: 'semua',
+    bidang: 'semua',
+    tglMulai: '',
+    tglSelesai: '',
+    urut: 'tanggal_desc'
+  };
   halaman = 1;
   await muat();
 });

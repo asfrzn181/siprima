@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="assets/css/overrides.css">
   <link rel="stylesheet" href="assets/css/autocomplete.css">
   <style>
-    .filter-grid{display:grid;grid-template-columns:2fr repeat(3,1fr) auto;gap:1rem;align-items:end}
+    .filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;align-items:end}
     .filter-grid label{display:grid;gap:.35rem}
     .filter-actions{display:flex;gap:.5rem}
     .wide{grid-column:1/-1}
@@ -33,10 +33,18 @@
 
     <section class="panel">
       <form id="filter-form" class="filter-grid">
-        <label>Pencarian<input name="search" type="search" placeholder="Awalan nomor surat, hal, atau tujuan"></label>
-        <label>Sifat<select name="sifat"><option value="semua">Semua</option><option value="biasa">Biasa</option><option value="terbatas">Terbatas</option><option value="rahasia">Rahasia</option><option value="sangat_rahasia">Sangat Rahasia</option></select></label>>
+        <label>Pencarian<input name="search" type="search" placeholder="Kata apa pun pada nomor, hal, tujuan, atau isi ringkas"></label>
+        <label>Sifat<select name="sifat"><option value="semua">Semua</option><option value="biasa">Biasa</option><option value="terbatas">Terbatas</option><option value="rahasia">Rahasia</option><option value="sangat_rahasia">Sangat Rahasia</option></select></label>
         <label>Status<select name="status"><option value="semua">Semua</option><option value="Aktif">Aktif</option><option value="Dibatalkan">Dibatalkan</option></select></label>
         <label id="bidang-filter-wrap" hidden>Bidang<select name="bidang"><option value="semua">Semua bidang</option></select></label>
+        <label>Tanggal mulai<input name="tglMulai" type="date"></label>
+        <label>Tanggal sampai<input name="tglSelesai" type="date"></label>
+        <label>Urutkan<select name="urut">
+          <option value="tanggal_desc">Tanggal terbaru</option>
+          <option value="tanggal_asc">Tanggal terlama</option>
+          <option value="nomor_desc">Nomor urut terbesar</option>
+          <option value="nomor_asc">Nomor urut terkecil</option>
+        </select></label>
         <div class="filter-actions"><button class="button primary" type="submit">Terapkan</button><button id="reset-filter" class="button secondary" type="button">Reset</button></div>
       </form>
     </section>

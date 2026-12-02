@@ -19,6 +19,7 @@ import {
   lingkupData
 } from '../utils/akses.js';
 import { potongHalaman } from '../utils/pagination.js';
+import { cocokPencarian } from '../utils/pencarian.js';
 import { serialisasi } from '../utils/serialisasi.js';
 import { tanggalInput } from '../utils/tanggal.js';
 import {
@@ -65,66 +66,64 @@ const waktu = (nilai) => {
   return Number.isNaN(hasil) ? 0 : hasil;
 };
 
-const urutkan = (items) =>
-  items.sort((a, b) => {
-    // Tanggal dokumen berupa string YYYY-MM-DD; perbandingan leksikografis
-    // setara dengan urutan kronologis dan bebas zona waktu.
-    const tanggal = String(b.tglSurat || '').localeCompare(String(a.tglSurat || ''));
-    if (tanggal) return tanggal;
-    return waktu(b.dibuatPada) - waktu(a.dibuatPada);
-  });
+const bandingTanggal = (a, b) =>
+  // Tanggal dokumen berupa string YYYY-MM-DD; perbandingan leksikografis
+  // setara dengan urutan kronologis dan bebas zona waktu.
+  String(a.tglSurat || '').localeCompare(String(b.tglSurat || ''));
 
-const cariPrefix = async (profil, filter) => {
-  const hasil = [];
-  const kataKunci = String(filter.search || '');
-  for (const medan of ['noSurat', 'hal', 'tujuan']) {
-    // Nomor surat keluar kini berawalan B-/T-, jadi pencarian angka juga
-    // dicoba dengan kedua awalan agar "800" tetap menemukan "B-800/...".
-    const varian =
-      medan === 'noSurat'
-        ? [...new Set([kataKunci, `B-${kataKunci}`, `T-${kataKunci}`])]
-        : [kataKunci];
-    for (const mode of modeUntuk(profil, filter.sifat)) {
-      for (const kata of varian) {
-        try {
-          hasil.push(
-            ...(await daftarSuratKeluar({
-              where: [
-                ...whereMode(profil, mode, { status: filter.status, bidang: filter.bidang }),
-                [medan, '>=', kata],
-                [medan, '<=', `${kata}\uf8ff`]
-              ],
-              field: medan,
-              arah: 'asc',
-              limit: 100
-            }))
-          );
-        } catch {
-          // Abaikan medan tanpa indeks komposit; medan lain tetap dicari.
-        }
+const seqAngka = (item) => {
+  const angka = Number(item.seq);
+  return Number.isFinite(angka) && angka > 0 ? angka : null;
+};
+
+const urutkan = (items, urut = 'tanggal_desc') => {
+  const salinan = [...items];
+  const tanggalNaik = urut === 'tanggal_asc';
+  salinan.sort((a, b) => {
+    if (urut === 'nomor_asc' || urut === 'nomor_desc') {
+      const na = seqAngka(a);
+      const nb = seqAngka(b);
+      // Nomor tanpa seq selalu diletakkan di akhir, apa pun arah urutnya.
+      if (na === null && nb === null) {
+        // lanjut ke pembanding tanggal
+      } else if (na === null) {
+        return 1;
+      } else if (nb === null) {
+        return -1;
+      } else if (na !== nb) {
+        return urut === 'nomor_asc' ? na - nb : nb - na;
       }
     }
-  }
-  const unik = new Map(hasil.map((item) => [item.id, item]));
-  return urutkan([...unik.values()]);
+    const tanggal = bandingTanggal(a, b);
+    if (tanggal) return tanggalNaik ? tanggal : -tanggal;
+    const bedaWaktu = waktu(a.dibuatPada) - waktu(b.dibuatPada);
+    if (bedaWaktu) return tanggalNaik ? bedaWaktu : -bedaWaktu;
+    return String(a.id).localeCompare(String(b.id));
+  });
+  return salinan;
+};
+
+const MEDAN_CARI = ['noSurat', 'hal', 'tujuan', 'isiRingkas', 'bidangPembuat'];
+
+const muatSemua = async (profil, filter) => {
+  const hasil = await Promise.all(
+    modeUntuk(profil, filter.sifat).map((mode) =>
+      daftarSuratKeluar({
+        where: whereMode(profil, mode, filter),
+        limit: PAGINATION.MAX_SCAN
+      })
+    )
+  );
+  const unik = new Map(hasil.flat().map((item) => [item.id, item]));
+  return [...unik.values()];
 };
 
 export const daftarKeluar = async (profil, filter) => {
-  let semua;
+  let semua = await muatSemua(profil, filter);
   if (filter.search) {
-    semua = await cariPrefix(profil, filter);
-  } else {
-    const hasil = await Promise.all(
-      modeUntuk(profil, filter.sifat).map((mode) =>
-        daftarSuratKeluar({
-          where: whereMode(profil, mode, filter),
-          limit: PAGINATION.MAX_SCAN
-        })
-      )
-    );
-    const unik = new Map(hasil.flat().map((item) => [item.id, item]));
-    semua = urutkan([...unik.values()]);
+    semua = semua.filter((item) => cocokPencarian(item, MEDAN_CARI, filter.search));
   }
+  semua = urutkan(semua, filter.urut);
   const { items, pagination } = potongHalaman(semua, { page: filter.page, limit: filter.limit });
   return { items: items.map((item) => serialisasi(item)), pagination };
 };
