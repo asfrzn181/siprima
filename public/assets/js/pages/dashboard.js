@@ -25,11 +25,11 @@ const pesanGrid = (teks) => {
 const urutKlasifikasi = (a, b) => b.jumlah - a.jumlah || a.nama.localeCompare(b.nama);
 
 const bukaKlasifikasi = (bidang) => {
+  const klasifikasi = klasifikasiBidang(bidang);
   judul.textContent = bidang.nama;
-  note.textContent = `${bidang.total} surat keluar aktif · ${bidang.klasifikasi.length} jenis klasifikasi`;
+  note.textContent = `${bidang.total} surat keluar aktif · ${klasifikasi.length} jenis klasifikasi`;
   daftar.replaceChildren();
 
-  const klasifikasi = [...bidang.klasifikasi].sort(urutKlasifikasi);
   if (!klasifikasi.length) {
     const kosong = document.createElement('p');
     kosong.className = 'muted';
@@ -85,7 +85,11 @@ const tutupKlasifikasi = () => {
   panel.hidden = true;
 };
 
+const klasifikasiBidang = (bidang) =>
+  (Array.isArray(bidang.klasifikasi) ? [...bidang.klasifikasi] : []).sort(urutKlasifikasi);
+
 const buatKartu = (bidang) => {
+  const klasifikasi = klasifikasiBidang(bidang);
   const kartu = document.createElement('button');
   kartu.type = 'button';
   kartu.className = 'stat-card bidang-card';
@@ -99,7 +103,7 @@ const buatKartu = (bidang) => {
     Object.assign(document.createElement('small'), { textContent: 'surat keluar aktif' })
   );
 
-  const teratas = [...bidang.klasifikasi].sort(urutKlasifikasi)[0];
+  const teratas = klasifikasi[0];
   const keterangan = document.createElement('small');
   keterangan.className = 'bidang-top';
   keterangan.textContent = teratas
@@ -129,10 +133,15 @@ const muat = async () => {
     document.querySelector('#masuk-bulan').textContent = `Bulan ini: ${stats.masukBulan} surat`;
     document.querySelector('#keluar-bulan').textContent = `Bulan ini: ${stats.keluarBulan} surat`;
 
-    if (!stats.bidangSurat.length) {
+    const bidangSurat = Array.isArray(stats.bidangSurat) ? stats.bidangSurat : null;
+    if (!bidangSurat) {
+      pesanGrid(
+        'Server belum mengirim ringkasan per bidang. Unggah backend terbaru lalu restart aplikasi.'
+      );
+    } else if (!bidangSurat.length) {
       pesanGrid('Belum ada bidang aktif.');
     } else {
-      grid.replaceChildren(...stats.bidangSurat.map(buatKartu));
+      grid.replaceChildren(...bidangSurat.map(buatKartu));
     }
   } catch (error) {
     showToast(error.message || 'Ringkasan gagal dimuat.', 'error');
