@@ -83,15 +83,22 @@ function jalankanBackupSiPrima() {
   var url = base + '/api/cron/run/' + CRON_JOB;
   var headers = {};
   headers[CRON_KEY_HEADER] = String(CRON_KEY || '');
-  var respons = UrlFetchApp.fetch(url, {
-    method: 'post',
-    contentType: 'application/json',
-    headers: headers,
-    payload: '{}',
-    muteHttpExceptions: true
-  });
-  return {
-    status: respons.getResponseCode(),
-    body: respons.getContentText().slice(0, 500)
-  };
+  try {
+    var respons = UrlFetchApp.fetch(url, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: headers,
+      payload: '{}',
+      muteHttpExceptions: true
+    });
+    var hasil = { status: respons.getResponseCode(), body: respons.getContentText().slice(0, 500) };
+    Logger.log('jalankanBackupSiPrima ' + JSON.stringify(hasil));
+    console.log('jalankanBackupSiPrima ' + JSON.stringify(hasil));
+    return hasil;
+  } catch (err) {
+    var galat = { status: 0, error: String(err) };
+    Logger.log('jalankanBackupSiPrima ' + JSON.stringify(galat));
+    console.error('jalankanBackupSiPrima ' + JSON.stringify(galat));
+    return galat;
+  }
 }
