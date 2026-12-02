@@ -1,6 +1,9 @@
 import {
   ambilRun,
+  buatKunciCron,
+  cabutKunciCron,
   daftarJobCron,
+  daftarKunciCron,
   daftarRunCron,
   jalankanJob
 } from '../services/cron.service.js';
@@ -33,3 +36,19 @@ export const runs = async (req, res) =>
   kirimSukses(res, {
     data: await daftarRunCron({ jobName: req.query.job_name || null, limit: req.query.limit })
   });
+
+// ===== Kunci API cron (cron_api_keys), hanya superadmin =====
+export const buatKunci = async (req, res) =>
+  kirimSukses(res, {
+    status: 201,
+    message: 'Kunci API cron dibuat. Salin key sekarang; tidak ditampilkan lagi.',
+    data: await buatKunciCron({ name: req.body.name, allowedJobs: req.body.allowedJobs })
+  });
+
+export const daftarKunci = async (_req, res) =>
+  kirimSukses(res, { data: await daftarKunciCron() });
+
+export const cabutKunci = async (req, res) => {
+  await cabutKunciCron(req.params.id);
+  return kirimSukses(res, { message: 'Kunci API cron dicabut.', data: { id: req.params.id } });
+};

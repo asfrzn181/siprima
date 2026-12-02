@@ -54,6 +54,28 @@ export const daftarJob = async () => {
   return rows.map(petaJob);
 };
 
+// Membuat kunci API cron baru. `keyHash` SHA-256; plaintext hanya dikirim sekali.
+export const buatKunci = async ({ name, keyHash, allowedJobs }) => {
+  const hasil = await query(
+    'INSERT INTO cron_api_keys (name, key_hash, allowed_jobs) VALUES (?, ?, ?)',
+    [String(name || '').slice(0, 120), keyHash, JSON.stringify(allowedJobs || [])]
+  );
+  const id = hasil?.insertId;
+  const row = await one('SELECT * FROM cron_api_keys WHERE id = ?', [id]);
+  return row ? petaKunci(row) : null;
+};
+
+export const daftarKunci = async () => {
+  const rows = await query(
+    'SELECT id, name, allowed_jobs, last_used_at, last_used_ip, revoked_at, created_at, updated_at ' +
+      'FROM cron_api_keys ORDER BY id DESC'
+  );
+  return rows.map(petaKunci);
+};
+
+export const cabutKunci = (id) =>
+  query('UPDATE cron_api_keys SET revoked_at = NOW(3) WHERE id = ? AND revoked_at IS NULL', [id]);
+
 export const cariJob = async (nama) => {
   const row = await one('SELECT * FROM cron_jobs WHERE job_name = ?', [nama]);
   return row ? petaJob(row) : null;

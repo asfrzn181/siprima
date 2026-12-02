@@ -1,8 +1,7 @@
 // Seeder idempoten: peran, izin, admin awal, master referensi, pengaturan, cron.
 // Pakai:
 //   ADMIN_EMAIL=admin@dinas.go.id ADMIN_PASSWORD='...' node scripts/seed.js
-// Variabel opsional: ADMIN_NAMA, BCRYPT_ROUNDS, SEED_BIDANG_JSON,
-//                    CRON_SEED_KEY, CRON_SEED_NAME, CRON_SEED_ALLOWED_JOBS.
+// Variabel opsional: ADMIN_NAMA, BCRYPT_ROUNDS, SEED_BIDANG_JSON.
 import bcrypt from 'bcryptjs';
 import { withTransaction, query, tutupPool } from '../src/config/db.js';
 import { IZIN_LABEL, IZIN_PER_PERAN, PERAN } from '../src/constants/index.js';
@@ -168,25 +167,7 @@ const seedCron = async (koneksi) => {
     );
   }
 
-  const kunci = String(process.env.CRON_SEED_KEY || '').trim();
-  if (!kunci) {
-    tulis('Lewati cron API key: isi CRON_SEED_KEY bila ingin membuat kunci awal.');
-    return;
-  }
-  const { createHash } = await import('node:crypto');
-  const hash = createHash('sha256').update(kunci).digest('hex');
-  const nama = String(process.env.CRON_SEED_NAME || 'Google Apps Script').trim();
-  const izinJobs = String(process.env.CRON_SEED_ALLOWED_JOBS || '')
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
-
-  await koneksi.query(
-    `INSERT IGNORE INTO cron_api_keys (name, key_hash, allowed_jobs)
-     VALUES (?, ?, ?)`,
-    [nama, hash, JSON.stringify(izinJobs.length ? izinJobs : jobs.map((item) => item[0]))]
-  );
-  tulis('Cron API key awal dibuat.');
+  tulis('Cron job di-seed. Kunci API cron dibuat via POST /api/cron/keys oleh superadmin.');
 };
 
 const utama = async () => {

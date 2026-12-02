@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { env } from '../config/env.js';
 import { catatError } from '../config/logger.js';
-import { ambilJob } from '../jobs/index.js';
+import { ambilJob, daftarNamaJob } from '../jobs/index.js';
 import {
+  buatKunci,
+  cabutKunci,
   cariJob,
   cariKunciByHash,
   cariRun,
   daftarJob,
+  daftarKunci,
   daftarRun,
   mulaiRun,
   perbaruiLastRun,
@@ -15,7 +18,7 @@ import {
   tandaiBerjalan
 } from '../repositories/cron.repository.js';
 import { AppError, galatAkses, galatTidakDitemukan } from '../utils/AppError.js';
-import { hashSha256 } from '../utils/hash.js';
+import { acakHex, hashSha256 } from '../utils/hash.js';
 
 const batasRiwayat = (limit) =>
   Math.min(env.CRON_RUN_HISTORY_LIMIT, Math.max(1, Number(limit) || env.CRON_RUN_HISTORY_LIMIT));
@@ -112,3 +115,20 @@ export const ambilRun = async (runId) => {
 
 export const daftarRunCron = async ({ jobName = null, limit = null } = {}) =>
   (await daftarRun({ jobName, limit: batasRiwayat(limit) })).map(runPublik);
+
+// ===== Kunci API cron (cron_api_keys), hanya superadmin =====
+// Membuat kunci baru; plaintext `key` hanya dikembalikan sekali, disimpan SHA-256.
+export const buatKunciCron = async ({ name, allowedJobs = [] }) => {
+  const terdaftar = daftarNamaJob();
+  const izin = (allowedJobs || [])
+    .map((item) => String(item || '').trim())
+    .filter(Boolean)
+    .filter((job) => terdaftar.includes(job));
+  const key = `siprima_cron_${acakHex(32)}`;
+  const kunci = await buatKunci({ name, keyHash: hashSha256(key), allowedJobs: izin });
+  return { key, kunci };
+};
+
+export const daftarKunciCron = async () => daftarKunci();
+
+export const cabutKunciCron = async (id) => cabutKunci(id);

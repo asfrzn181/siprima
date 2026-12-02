@@ -4,25 +4,18 @@
 // Backend SiPrima menjalankan cron job `backup_sql` lalu mengirim SQL
 // harian ke web app ini. `doPost` menyimpannya ke Google Drive.
 //
-// Persiapan:
-// 1. Deploy sebagai Web App:
-//    - Eksekusi sebagai: saya (Anda)
-//    - Siapa yang punya akses: Anyone atau Anyone with link
-// 2. Salin URL Web App ke SiPrima -> Pengaturan -> "URL Web App Apps Script".
-// 3. Jalankan pasangTrigger() sekali untuk backup harian (atau pasang trigger
-//    manual memanggil jalankanSiPrima()).
+// Tidak ada base URL SiPrima di sini. URL web app ini (appsScriptUrl)
+// diisi di SiPrima -> Pengaturan, dan kunci cron `cron_api_keys`
+// dibuat di SiPrima oleh SUPERADMIN (POST /api/cron/keys), bukan di env.
 //
-// Cara kerja penuh (rekomendasi):
-//   Trigger harian -> jalankanSiPrima() -> POST /api/cron/run/backup_sql
-//   -> SiPrima membuat .sql -> POST ke URL Web App ini -> doPost simpan ke Drive.
+// Deploy sebagai Web App:
+//   - Eksekusi sebagai: saya (Anda)
+//   - Siapa yang punya akses: Anyone atau Anyone with link
+// Lalu salin URL Web App ke SiPrima -> Pengaturan -> "URL Web App Apps Script".
 // ============================================================
 
 var FOLDER_NAME = 'SiPrima SQL Backup';
-var APPSCRIPT_SECRET = '';        // kosongkan atau samakan dengan pengirim
-var SIPRIMA_BASE_URL = 'https://www.asfrzn.web.id/siprima'; // ubah sesuai URL
-var CRON_KEY = 'KUNCI_RAHASIA';   // kunci cron SiPrima (x-cron-key)
-var JOB_NAME = 'backup_sql';
-var TIMEZONE = 'Asia/Jakarta';
+var APPSCRIPT_SECRET = ''; // kosongkan atau samakan dengan `appsScriptSecret`
 
 // ---- Web App endpoint: terima SQL dari SiPrima, simpan ke Drive ----
 function doPost(e) {
@@ -38,7 +31,7 @@ function doPost(e) {
   }
 
   var sql = String(payload.sql || '');
-  var tanggal = Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd');
+  var tanggal = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
   var filename = String(payload.filename || ('siprima-backup-' + tanggal + '.sql'));
 
   var folder = folderBackup_();
@@ -50,34 +43,6 @@ function doPost(e) {
     name: file.getName(),
     url: file.getUrl(),
     bytes: sql.length
-  });
-}
-
-// ---- Trigger harian: panggil SiPrima cron backup_sql ----
-function jalankanSiPrima() {
-  var url = SIPRIMA_BASE_URL.replace(/\/+$/, '') + '/api/cron/run/' + JOB_NAME;
-  var respons = UrlFetchApp.fetch(url, {
-    method: 'post',
-    headers: { 'x-cron-key': CRON_KEY },
-    muteHttpExceptions: true
-  });
-  Logger.log(respons.getContentText());
-  return respons.getContentText();
-}
-
-function pasangTrigger() {
-  hapusTrigger();
-  ScriptApp.newTrigger('jalankanSiPrima')
-    .timeBased()
-    .everyDays(1)
-    .atHour(2)
-    .inTimezone(TIMEZONE)
-    .create();
-}
-
-function hapusTrigger() {
-  ScriptApp.getProjectTriggers().forEach(function (trigger) {
-    if (trigger.getHandlerFunction() === 'jalankanSiPrima') ScriptApp.deleteTrigger(trigger);
   });
 }
 
