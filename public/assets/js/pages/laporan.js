@@ -9,7 +9,7 @@ import { formatStatusKind, formatTanggal, tanggalIso } from '../utils/format.js'
 const sesi = await wajibIzin('laporan.baca');
 renderShell({ active: 'laporan', session: sesi });
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 const JENIS_VALID = ['masuk', 'keluar', 'sk', 'se'];
 const JUDUL = {
   masuk: 'Surat Masuk',

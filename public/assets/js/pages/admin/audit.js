@@ -13,7 +13,7 @@ export const muatAudit = async () => {
     const hasil = await daftarAudit(halaman);
     body.replaceChildren();
     if (!hasil.items.length) pesanBaris(body, 6, 'Belum ada audit log.');
-    const mulai = (halaman - 1) * (hasil.pagination.limit || 20);
+    const mulai = (halaman - 1) * (hasil.pagination.limit || 10);
     hasil.items.forEach((item, index) => {
       const baris = document.createElement('tr');
       baris.append(

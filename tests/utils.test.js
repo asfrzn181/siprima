@@ -9,7 +9,8 @@ import {
   renderNomor,
   scopeKeyFor
 } from '../src/utils/nomor.js';
-import { potongHalaman } from '../src/utils/pagination.js';
+import { PAGINATION } from '../src/constants/index.js';
+import { bacaPagination, potongHalaman } from '../src/utils/pagination.js';
 import { serialisasi } from '../src/utils/serialisasi.js';
 
 test('normalisasi golongan dan format default', () => {
@@ -67,6 +68,12 @@ test('pagination memotong data dan melaporkan metadata', () => {
   assert.equal(hasil.pagination.totalPages, 3);
   assert.equal(hasil.pagination.hasPrev, true);
   assert.equal(hasil.pagination.hasNext, true);
+});
+
+test('limit daftar default 10 baris per halaman', () => {
+  assert.equal(PAGINATION.DEFAULT_LIMIT, 10);
+  assert.equal(bacaPagination({}).limit, 10);
+  assert.equal(bacaPagination({ limit: '50' }).limit, 50);
 });
 
 test('serialisasi mengubah Timestamp menjadi ISO dan mempertahankan struktur', () => {

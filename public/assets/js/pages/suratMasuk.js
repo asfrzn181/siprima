@@ -40,6 +40,7 @@ const dispositionButton = document.querySelector('#disposition-button');
 
 let halaman = 1;
 let totalHalaman = 1;
+let limitHalaman = 10;
 let filter = {
   search: '',
   sifat: 'semua',
@@ -96,7 +97,7 @@ const renderBaris = () => {
     pesanTabel(body, 10, 'Tidak ada surat yang sesuai.', 'Ubah kata kunci atau reset filter.');
     return;
   }
-  const mulai = (halaman - 1) * 20;
+  const mulai = (halaman - 1) * limitHalaman;
   body.replaceChildren(
     ...items.map((item, index) => {
       const baris = document.createElement('tr');
@@ -178,6 +179,7 @@ const muat = async () => {
     const hasil = await daftarSuratMasuk({ ...filter, page: halaman });
     items = hasil.items;
     totalHalaman = hasil.pagination.totalPages;
+    limitHalaman = hasil.pagination.limit || 10;
     renderBaris();
     prev.disabled = halaman <= 1;
     next.disabled = halaman >= totalHalaman;

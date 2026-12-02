@@ -10,7 +10,7 @@ const query = (filter = {}) =>
     tglMulai: filter.tglMulai ? tanggalQuery(filter.tglMulai) : '',
     tglSelesai: filter.tglSelesai ? tanggalQuery(filter.tglSelesai, true) : '',
     page: filter.page || 1,
-    limit: filter.limit || 20
+    limit: filter.limit || 10
   });
 
 export const daftarSuratMasuk = (filter) => api.get(`/surat-masuk${query(filter)}`);

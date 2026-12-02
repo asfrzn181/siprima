@@ -58,7 +58,7 @@ export const muatPengguna = async (daftarBidangAktif) => {
     const hasil = await daftarPengguna(halaman);
     body.replaceChildren();
     if (!hasil.items.length) pesanBaris(body, 7, 'Belum ada pengguna.');
-    const mulai = (halaman - 1) * (hasil.pagination.limit || 20);
+    const mulai = (halaman - 1) * (hasil.pagination.limit || 10);
     hasil.items.forEach((item, index) => {
       const baris = document.createElement('tr');
       const status = document.createElement('td');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PERAN, SIFAT, STATUS_KELUAR } from '../src/constants/index.js';
+import { IZIN, IZIN_PER_PERAN, PERAN, SIFAT, STATUS_KELUAR } from '../src/constants/index.js';
 import {
   adalahAdmin,
   adalahBidang,
@@ -18,6 +18,11 @@ import { izinkan } from '../src/middlewares/role.js';
 import { kirimError, kirimSukses } from '../src/utils/response.js';
 
 const profil = (role, bidang = '') => ({ role, bidang, aktif: true });
+
+test('bidang boleh mengekspor surat masuk dan surat keluar', () => {
+  assert.ok(IZIN_PER_PERAN.bidang.includes(IZIN.SURAT_MASUK_CETAK));
+  assert.ok(IZIN_PER_PERAN.bidang.includes(IZIN.SURAT_KELUAR_CETAK));
+});
 
 test('peran dasar dikenali dengan benar', () => {
   assert.equal(adalahAdmin(profil(PERAN.ADMIN)), true);

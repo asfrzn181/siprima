@@ -525,3 +525,67 @@ fieldset {
   margin-top: var(--sp-3);
 }
 
+/* --------------------------------------------------------- tabel responsif */
+
+/* Kolom prioritas 3 disembunyikan lebih dulu pada layar menengah, lalu
+   prioritas 2. Pada ponsel, seluruh baris berubah menjadi kartu agar semua
+   informasi tetap terbaca tanpa menggeser tabel ke samping. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  table.tabel-responsif [data-priority="3"] { display: none; }
+}
+
+@media (min-width: 701px) and (max-width: 900px) {
+  table.tabel-responsif [data-priority="2"],
+  table.tabel-responsif [data-priority="3"] { display: none; }
+}
+
+@media (max-width: 700px) {
+  .table-wrap-responsif {
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  table.tabel-responsif { display: block; width: 100%; }
+  table.tabel-responsif thead { display: none; }
+  table.tabel-responsif tbody,
+  table.tabel-responsif tr,
+  table.tabel-responsif td { display: block; width: 100%; }
+
+  table.tabel-responsif tr {
+    margin-bottom: var(--sp-2);
+    padding: var(--sp-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  table.tabel-responsif tbody tr:hover { background: var(--surface); }
+
+  table.tabel-responsif td {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: var(--sp-2);
+    padding: 4px 0;
+    border: 0;
+    text-align: left;
+  }
+  table.tabel-responsif td::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  table.tabel-responsif td:empty { display: none; }
+
+  table.tabel-responsif td[colspan] {
+    display: block;
+    padding: var(--sp-3);
+    text-align: center;
+    color: var(--muted);
+  }
+  table.tabel-responsif td[colspan]::before { content: none; }
+}
+
+

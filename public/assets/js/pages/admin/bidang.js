@@ -29,7 +29,7 @@ export const muatBidang = async () => {
     const hasil = await halamanBidang(halaman);
     body.replaceChildren();
     if (!hasil.items.length) pesanBaris(body, 6, 'Belum ada master bidang.');
-    const mulai = (halaman - 1) * (hasil.pagination.limit || 20);
+    const mulai = (halaman - 1) * (hasil.pagination.limit || 10);
     hasil.items.forEach((item, index) => {
       const baris = document.createElement('tr');
       const status = document.createElement('td');

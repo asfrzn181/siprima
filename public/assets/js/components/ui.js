@@ -1,6 +1,7 @@
 import { logout, navUntuk } from '../api/client.js';
 import { pasangPilihanBerkas } from './berkas.js';
 import { pasangDatepicker } from './datepicker.js';
+import { pasangTabelResponsif } from '../utils/tabelResponsif.js';
 
 export const badge = (label, kind = 'muted') => {
   const node = document.createElement('span');
@@ -208,6 +209,7 @@ export const renderShell = ({ active, session, title, subtitle }) => {
   tandaiWajib(document);
   pasangDatepicker(document);
   pasangPilihanBerkas(document);
+  pasangTabelResponsif(document);
 
   const closeNav = () => {
     sidebar.classList.remove('open');

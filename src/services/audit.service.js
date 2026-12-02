@@ -1,7 +1,7 @@
 import { daftarAudit } from '../repositories/audit.repository.js';
 import { serialisasi } from '../utils/serialisasi.js';
 
-const UKURAN_HALAMAN = 20;
+const UKURAN_HALAMAN = 10;
 
 export const daftarLogAudit = async ({ page = 1 } = {}) => {
   const semua = (await daftarAudit({ limit: 2000 })).map((item) => serialisasi(item));

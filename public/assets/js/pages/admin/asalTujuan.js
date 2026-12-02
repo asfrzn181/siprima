@@ -84,7 +84,7 @@ export const muatAsalTujuan = async () => {
     const hasil = await halamanAsalTujuan(halaman);
     body.replaceChildren();
     if (!hasil.items.length) pesanBaris(body, 5, 'Belum ada master asal & tujuan.');
-    const mulai = (halaman - 1) * (hasil.pagination.limit || 20);
+    const mulai = (halaman - 1) * (hasil.pagination.limit || 10);
     hasil.items.forEach((item, index) => {
       const baris = document.createElement('tr');
       const status = document.createElement('td');

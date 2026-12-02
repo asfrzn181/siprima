@@ -44,6 +44,7 @@ export const initSuratKhusus = async ({ jenis, judul, labelTentang, labelNomor }
 
   let halaman = 1;
   let totalHalaman = 1;
+  let limitHalaman = 10;
   let items = [];
   let filter = { search: '' };
 
@@ -59,7 +60,7 @@ export const initSuratKhusus = async ({ jenis, judul, labelTentang, labelNomor }
       pesanTabel(body, 7, 'Tidak ada data sesuai filter.', 'Ubah kata kunci atau tambah data baru.');
       return;
     }
-    const mulai = (halaman - 1) * 20;
+    const mulai = (halaman - 1) * limitHalaman;
     body.replaceChildren(
       ...items.map((item, index) => {
         const baris = document.createElement('tr');
@@ -110,6 +111,7 @@ export const initSuratKhusus = async ({ jenis, judul, labelTentang, labelNomor }
       const hasil = await daftarSuratKhusus(jenis, { ...filter, page: halaman });
       items = hasil.items;
       totalHalaman = hasil.pagination.totalPages;
+      limitHalaman = hasil.pagination.limit || 10;
       render();
       prev.disabled = halaman <= 1;
       next.disabled = halaman >= totalHalaman;
