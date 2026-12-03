@@ -4,6 +4,7 @@ import { bangunQuery } from './query.js';
 export const daftarPengguna = (page = 1) => api.get(`/users${bangunQuery({ page })}`);
 export const buatPengguna = (data) => api.post('/users', data);
 export const ubahPengguna = (id, data) => api.put(`/users/${encodeURIComponent(id)}`, data);
+export const resetTotpPengguna = (id) => api.post(`/users/${encodeURIComponent(id)}/totp-reset`);
 
 export const daftarPeran = () => api.get('/roles');
 export const ubahIzinPeran = (nama, izin) =>

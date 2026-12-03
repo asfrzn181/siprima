@@ -1,4 +1,9 @@
-import { buatPengguna, daftarPengguna, ubahPengguna } from '../../api/admin.api.js';
+import {
+  buatPengguna,
+  daftarPengguna,
+  resetTotpPengguna,
+  ubahPengguna
+} from '../../api/admin.api.js';
 import { daftarBidang } from '../../api/master.api.js';
 import { badge, showToast } from '../../components/ui.js';
 import { bukaModal, pesanBaris, renderPager, selTeks, tutupModal } from './shared.js';
@@ -53,16 +58,24 @@ const buka = (item, daftarBidangAktif) => {
 };
 
 export const muatPengguna = async (daftarBidangAktif) => {
-  pesanBaris(body, 7, 'Memuat…');
+  pesanBaris(body, 8, 'Memuat…');
   try {
     const hasil = await daftarPengguna(halaman);
     body.replaceChildren();
-    if (!hasil.items.length) pesanBaris(body, 7, 'Belum ada pengguna.');
+    if (!hasil.items.length) pesanBaris(body, 8, 'Belum ada pengguna.');
     const mulai = (halaman - 1) * (hasil.pagination.limit || 10);
     hasil.items.forEach((item, index) => {
       const baris = document.createElement('tr');
       const status = document.createElement('td');
       status.append(badge(item.aktif ? 'Aktif' : 'Nonaktif', item.aktif ? 'success' : 'muted'));
+      const totp = document.createElement('td');
+      if (item.totpEnabled) {
+        totp.append(badge('Aktif', 'success'));
+      } else if (item.totpResetRequired) {
+        totp.append(badge('Wajib daftar ulang', 'warning'));
+      } else {
+        totp.append(badge('Nonaktif', 'muted'));
+      }
       const aksi = document.createElement('td');
       const edit = document.createElement('button');
       edit.className = 'button small secondary';
@@ -70,6 +83,32 @@ export const muatPengguna = async (daftarBidangAktif) => {
       edit.textContent = 'Edit';
       edit.addEventListener('click', () => buka(item, daftarBidangAktif));
       aksi.append(edit);
+      if (item.totpEnabled || item.totpResetRequired) {
+        const reset = document.createElement('button');
+        reset.className = 'button small secondary';
+        reset.type = 'button';
+        reset.textContent = 'Reset 2FA';
+        reset.addEventListener('click', async () => {
+          if (
+            !window.confirm(
+              `Reset 2FA untuk ${item.nama}? Pengguna wajib mendaftar ulang saat login berikutnya.`
+            )
+          ) {
+            return;
+          }
+          reset.disabled = true;
+          try {
+            await resetTotpPengguna(item.id);
+            showToast('2FA pengguna direset. Pengguna wajib mendaftar ulang.');
+            await muatPengguna(daftarBidangAktif);
+          } catch (galat) {
+            showToast(galat.message || 'Gagal mereset 2FA.', 'error');
+          } finally {
+            reset.disabled = false;
+          }
+        });
+        aksi.append(reset);
+      }
       baris.append(
         selTeks(String(mulai + index + 1)),
         selTeks(item.nama),
@@ -77,6 +116,7 @@ export const muatPengguna = async (daftarBidangAktif) => {
         selTeks(LABEL_PERAN[item.role] || item.role),
         selTeks(item.bidang),
         status,
+        totp,
         aksi
       );
       body.append(baris);
@@ -86,7 +126,7 @@ export const muatPengguna = async (daftarBidangAktif) => {
       muatPengguna(daftarBidangAktif);
     });
   } catch (galat) {
-    pesanBaris(body, 7, galat.message || 'Gagal memuat pengguna.');
+    pesanBaris(body, 8, galat.message || 'Gagal memuat pengguna.');
   }
 };
 

@@ -14,3 +14,4 @@ userRouter.use(wajibLogin, izinkan(PERAN.ADMIN), wajibIzin(IZIN.USERS_KELOLA));
 userRouter.get('/', controller.daftar);
 userRouter.post('/', verifikasiCsrf, validasi(skemaBuatUser), controller.buat);
 userRouter.put('/:id', verifikasiCsrf, validasi(skemaUbahUser), controller.ubah);
+userRouter.post('/:id/totp-reset', verifikasiCsrf, controller.resetTotp);

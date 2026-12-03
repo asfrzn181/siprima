@@ -25,3 +25,41 @@ export const skemaUbahSandi = z.object({
   sandiLama: z.string().min(1, 'Kata sandi lama wajib diisi.').max(200),
   sandiBaru: z.string().min(8, 'Kata sandi baru minimal 8 karakter.').max(200)
 });
+
+const tokenTantangan = z.string().trim().min(32, 'Token verifikasi tidak valid.').max(200);
+const kodeTotp = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'Kode autentikasi harus 6 digit.');
+
+export const skemaTotpVerifikasi = z.object({
+  challengeToken: tokenTantangan,
+  code: kodeTotp
+});
+
+export const skemaTotpPemulihan = z.object({
+  challengeToken: tokenTantangan,
+  code: z.string().trim().min(8, 'Kode pemulihan tidak valid.').max(20)
+});
+
+export const skemaTotpEnrollMulai = z.object({
+  challengeToken: tokenTantangan
+});
+
+export const skemaTotpEnrollKonfirmasi = z.object({
+  challengeToken: tokenTantangan,
+  code: kodeTotp
+});
+
+export const skemaTotpKode = z.object({
+  code: kodeTotp
+});
+
+export const skemaTotpNonaktif = z.object({
+  password: z.string().min(1, 'Kata sandi wajib diisi.').max(200),
+  code: kodeTotp
+});
+
+export const skemaTotpSandi = z.object({
+  password: z.string().min(1, 'Kata sandi wajib diisi.').max(200)
+});

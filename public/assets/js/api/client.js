@@ -90,6 +90,25 @@ export const login = async (email, password) => {
   return data;
 };
 
+export const verifyTotp = (challengeToken, code) =>
+  api.post('/auth/totp/verify', { challengeToken, code }, { tanpaLogoutSesi: true });
+
+export const verifyRecovery = (challengeToken, code) =>
+  api.post('/auth/totp/recovery', { challengeToken, code }, { tanpaLogoutSesi: true });
+
+export const startTotpEnrollment = (challengeToken) =>
+  api.post('/auth/totp/enroll/start', { challengeToken }, { tanpaLogoutSesi: true });
+
+export const confirmTotpEnrollment = (challengeToken, code) =>
+  api.post('/auth/totp/enroll/confirm', { challengeToken, code }, { tanpaLogoutSesi: true });
+
+export const totpStatus = () => api.get('/auth/totp/status');
+export const totpSetup = () => api.post('/auth/totp/setup');
+export const totpActivate = (code) => api.post('/auth/totp/activate', { code });
+export const totpDisable = (password, code) => api.post('/auth/totp/disable', { password, code });
+export const totpRecoveryCodes = (password) =>
+  api.post('/auth/totp/recovery-codes', { password });
+
 export const logout = async () => {
   await api.post('/auth/logout');
   state.csrf = '';

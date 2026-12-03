@@ -44,6 +44,20 @@ const skema = z.object({
   PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(1440).default(30),
   AUTH_EXPOSE_RESET_TOKEN: boolean(false),
 
+  // Autentikasi dua faktor TOTP (Google Authenticator).
+  // TOTP_ENABLED=false mematikan fitur sepenuhnya (kill switch).
+  TOTP_ENABLED: boolean(false),
+  TOTP_ISSUER: z.string().min(1).default('SiPrima'),
+  // 32 byte, boleh hex (64 karakter) atau base64. Wajib jika TOTP_ENABLED=true.
+  TOTP_ENCRYPTION_KEY: z.string().default(''),
+  // off | optional | admin | semua
+  TOTP_ENFORCE: z.enum(['off', 'optional', 'admin', 'semua']).default('optional'),
+  TOTP_CHALLENGE_TTL_MINUTES: z.coerce.number().int().min(1).max(30).default(5),
+  TOTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(5),
+  TOTP_LOCK_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+  TOTP_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(1000).default(10),
+  TOTP_RECOVERY_CODES: z.coerce.number().int().min(8).max(10).default(10),
+
   CORS_ORIGINS: z.string().default(''),
 
   CRON_API_KEY_HEADER: z.string().min(1).default('x-cron-key'),
@@ -76,6 +90,19 @@ if (!hasil.success) {
     .map((issue) => `- ${issue.path.join('.') || '(root)'}: ${issue.message}`)
     .join('\n');
   throw new Error(`Konfigurasi environment tidak valid:\n${daftar}`);
+}
+
+// Kunci enkripsi secret TOTP wajib ada dan tepat 32 byte saat fitur aktif.
+if (hasil.data.TOTP_ENABLED) {
+  const mentahKunci = String(hasil.data.TOTP_ENCRYPTION_KEY || '').trim();
+  const panjang = /^[0-9a-fA-F]{64}$/.test(mentahKunci)
+    ? Buffer.from(mentahKunci, 'hex').length
+    : Buffer.from(mentahKunci, 'base64').length;
+  if (!mentahKunci || panjang !== 32) {
+    throw new Error(
+      'Konfigurasi environment tidak valid:\n- TOTP_ENCRYPTION_KEY wajib diisi 32 byte (hex 64 karakter atau base64) saat TOTP_ENABLED=true.'
+    );
+  }
 }
 
 const data = hasil.data;

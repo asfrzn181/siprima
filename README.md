@@ -95,6 +95,10 @@ Semua konfigurasi runtime dibaca di `src/config/env.js`; koneksi database juga m
 | `BCRYPT_ROUNDS`         | biaya bcrypt (default 12)                               |
 | `CORS_ORIGINS`          | origin dipisah koma; kosong = same-origin saja          |
 | `CRON_API_KEY_HEADER`   | nama header kunci cron (default `x-cron-key`)           |
+| `TOTP_ENABLED`          | kill switch autentikasi dua faktor TOTP (default `false`) |
+| `TOTP_ENCRYPTION_KEY`   | kunci AES-256-GCM 32 byte (hex 64 karakter/base64); wajib saat TOTP aktif |
+| `TOTP_ISSUER`           | nama penerbit di aplikasi autentikator (default `SiPrima`) |
+| `TOTP_ENFORCE`          | `off`/`optional`/`admin`/`semua` (default `optional`)    |
 | `UPLOAD_DIR`            | folder scan privat, **di luar public_html**             |
 | `BACKUP_DIR`            | folder snapshot job `export_snapshot`                   |
 | `LOG_DIR`               | folder log error                                        |

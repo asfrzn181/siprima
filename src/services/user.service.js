@@ -12,6 +12,12 @@ import {
 import { AppError, galatKonflik, galatTidakDitemukan } from '../utils/AppError.js';
 import { potongHalaman } from '../utils/pagination.js';
 import { serialisasi } from '../utils/serialisasi.js';
+import { cabutSesiUser } from '../repositories/session.repository.js';
+import {
+  hapusChallengeUser,
+  hapusRecoveryCodes,
+  resetTotpAdmin
+} from '../repositories/totp.repository.js';
 
 const validasiBidang = (data) => {
   if (data.role === PERAN.BIDANG && !String(data.bidang || '').trim()) {
@@ -74,4 +80,28 @@ export const ubahPengguna = async (id, data, aktor) => {
     sesudah: hasil
   });
   return serialisasi(hasil);
+};
+
+// Admin hanya boleh mereset, bukan melihat secret. Reset memaksa enrollment
+// ulang saat login berikutnya dan mencabut semua sesi aktif user tersebut.
+export const resetTotpPengguna = async (id, aktor) => {
+  const lama = await cariUser(id);
+  if (!lama) throw galatTidakDitemukan('Pengguna tidak ditemukan.');
+
+  await resetTotpAdmin(id);
+  await hapusRecoveryCodes(id);
+  await hapusChallengeUser(id);
+  await cabutSesiUser(id);
+
+  await catatAudit({
+    uid: aktor.uid,
+    nama: aktor.nama,
+    aksi: AKSI_AUDIT.RESET_TOTP,
+    koleksi: 'users',
+    docId: id,
+    sebelum: { totpEnabled: Boolean(lama.totpEnabled) },
+    sesudah: { totpEnabled: false, resetRequired: true }
+  });
+
+  return { berhasil: true };
 };

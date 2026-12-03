@@ -28,6 +28,13 @@ export const batasiLogin = rateLimit({
   skipSuccessfulRequests: true
 });
 
+export const batasiTotp = rateLimit({
+  ...dasar,
+  windowMs: env.RATE_LIMIT_WINDOW_MINUTES * 60 * 1000,
+  limit: env.TOTP_RATE_LIMIT_MAX,
+  skipSuccessfulRequests: true
+});
+
 export const batasiUnggah = rateLimit({
   ...dasar,
   windowMs: 60 * 60 * 1000,

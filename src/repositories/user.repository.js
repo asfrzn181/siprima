@@ -18,6 +18,8 @@ const petaUser = (row, izin = []) => {
     bidang: row.bidang_kode || '',
     aksesData,
     aktif: row.aktif === 1,
+    totpEnabled: row.totp_enabled === 1,
+    totpResetRequired: row.totp_reset_required === 1,
     izin,
     lastLoginAt: row.last_login_at,
     dibuatPada: row.created_at,

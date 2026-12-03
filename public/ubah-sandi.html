@@ -37,6 +37,72 @@
         <p id="sandi-error" class="form-error wide" role="alert" hidden></p>
       </form>
     </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Autentikasi Dua Faktor</h2>
+          <p class="muted">Lindungi akun dengan kode 6 digit dari Google Authenticator atau aplikasi TOTP lain.</p>
+        </div>
+        <span id="totp-status-badge" class="badge muted">Memuat…</span>
+      </div>
+      <p id="totp-status-text" class="muted"></p>
+
+      <div id="totp-belum" hidden>
+        <button id="totp-mulai" class="button primary" type="button">Aktifkan 2FA</button>
+      </div>
+
+      <div id="totp-setup" hidden>
+        <p class="muted">Pindai QR berikut, atau masukkan kunci manual ke aplikasi autentikator. Setelah itu masukkan kode 6 digit untuk mengaktifkan.</p>
+        <p><img id="totp-qr" alt="QR code autentikator" width="200" height="200"></p>
+        <label class="wide">Kunci manual
+          <input id="totp-secret" type="text" readonly>
+        </label>
+        <form id="totp-aktifkan-form" class="form-grid">
+          <label class="wide">Kode verifikasi
+            <input id="totp-kode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+          </label>
+          <div class="form-actions wide">
+            <button id="totp-aktifkan" class="button primary" type="submit">Aktifkan</button>
+          </div>
+          <p id="totp-setup-error" class="form-error wide" role="alert" hidden></p>
+        </form>
+      </div>
+
+      <div id="totp-aktif" hidden>
+        <p class="muted">Sisa kode pemulihan: <strong id="totp-sisa">0</strong></p>
+        <div class="form-actions">
+          <button id="totp-regen" class="button secondary" type="button">Buat kode pemulihan baru</button>
+          <button id="totp-nonaktif" class="button secondary" type="button">Nonaktifkan 2FA</button>
+        </div>
+        <form id="totp-regen-form" class="form-grid" hidden>
+          <label class="wide">Kata sandi
+            <input id="totp-regen-sandi" type="password" autocomplete="current-password" required>
+          </label>
+          <div class="form-actions wide">
+            <button class="button primary" type="submit">Buat kode baru</button>
+          </div>
+        </form>
+        <form id="totp-nonaktif-form" class="form-grid" hidden>
+          <label class="wide">Kata sandi
+            <input id="totp-nonaktif-sandi" type="password" autocomplete="current-password" required>
+          </label>
+          <label class="wide">Kode autentikator
+            <input id="totp-nonaktif-kode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+          </label>
+          <div class="form-actions wide">
+            <button class="button primary" type="submit">Nonaktifkan</button>
+          </div>
+        </form>
+        <p id="totp-aksi-error" class="form-error" role="alert" hidden></p>
+      </div>
+
+      <div id="totp-pemulihan" hidden>
+        <p class="muted">Simpan kode pemulihan berikut di tempat aman. Kode hanya ditampilkan sekali dan masing-masing hanya bisa dipakai satu kali.</p>
+        <ul id="totp-pemulihan-list" class="recovery-list"></ul>
+        <button id="totp-pemulihan-tutup" class="button secondary" type="button">Selesai</button>
+      </div>
+    </section>
   </main>
   <script type="module" src="assets/js/pages/ubahSandi.js"></script>
 </body>
