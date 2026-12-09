@@ -74,6 +74,25 @@ test('CRUD surat masuk lewat API', { skip: lewati }, async () => {
       cari.body.data.items.some((item) => item.id === id),
       true
     );
+
+    const tanggal = payload.tglTerima.slice(0, 10);
+    const dalamRentang = await agen.get(
+      `/api/laporan/masuk?tglMulai=${tanggal}&tglSelesai=${tanggal}`
+    );
+    assert.equal(dalamRentang.status, 200, dalamRentang.body.message);
+    assert.equal(
+      dalamRentang.body.data.items.some((item) => item.id === id),
+      true,
+      'surat dalam rentang tanggal harus muncul di laporan'
+    );
+
+    const luarRentang = await agen.get('/api/laporan/masuk?tglMulai=1990-01-01&tglSelesai=1990-01-01');
+    assert.equal(luarRentang.status, 200, luarRentang.body.message);
+    assert.equal(
+      luarRentang.body.data.items.some((item) => item.id === id),
+      false,
+      'surat di luar rentang tanggal tidak boleh muncul di laporan'
+    );
   } finally {
     const { query } = await import('../src/config/db.js');
     await query('DELETE FROM surat_masuk WHERE id = ?', [id]);

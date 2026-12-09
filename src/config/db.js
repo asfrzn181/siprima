@@ -15,7 +15,9 @@ export const connectionConfig = {
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'siprima',
   charset: 'utf8mb4',
-  timezone: 'Z',
+  // Harus sama dengan zona waktu server MySQL. 'Z' untuk server UTC
+  // (produksi), atau 'local' bila MySQL memakai zona waktu sistem (Laragon).
+  timezone: process.env.DB_TIMEZONE || 'Z',
   // Kolom DATE dikembalikan sebagai string 'YYYY-MM-DD' agar tanggal dokumen
   // tidak bergeser karena konversi zona waktu. DATETIME/TIMESTAMP tetap Date.
   dateStrings: ['DATE'],

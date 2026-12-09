@@ -16,6 +16,8 @@ const filterDasar = {
 
 const filterMasuk = (filter) => ({
   ...filterDasar,
+  tglMulai: filter.tglMulai || null,
+  tglSelesai: filter.tglSelesai || null,
   sifat: filter.sifat || 'semua',
   status: filter.status && filter.status !== 'semua' ? filter.status : 'semua',
   bidang: filter.bidang || ''
@@ -23,6 +25,8 @@ const filterMasuk = (filter) => ({
 
 const filterKeluar = (filter) => ({
   ...filterDasar,
+  tglMulai: filter.tglMulai || null,
+  tglSelesai: filter.tglSelesai || null,
   sifat: filter.sifat || 'semua',
   status: filter.status && filter.status !== 'semua' ? filter.status : 'semua',
   bidang: filter.bidang || ''
