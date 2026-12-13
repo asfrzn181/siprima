@@ -4,6 +4,10 @@
    dari app.css.
    ========================================================================== */
 
+/* Atribut hidden harus selalu menang atas display komponen (mis. .stack,
+   .panel), agar panel yang belum aktif tidak ikut tampil. */
+[hidden] { display: none !important; }
+
 /* ------------------------------------------------------------------- modal */
 
 .modal-panel {
