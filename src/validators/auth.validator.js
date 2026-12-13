@@ -42,15 +42,6 @@ export const skemaTotpPemulihan = z.object({
   code: z.string().trim().min(8, 'Kode pemulihan tidak valid.').max(20)
 });
 
-export const skemaTotpEnrollMulai = z.object({
-  challengeToken: tokenTantangan
-});
-
-export const skemaTotpEnrollKonfirmasi = z.object({
-  challengeToken: tokenTantangan,
-  code: kodeTotp
-});
-
 export const skemaTotpKode = z.object({
   code: kodeTotp
 });

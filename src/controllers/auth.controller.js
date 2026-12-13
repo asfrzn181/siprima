@@ -2,8 +2,6 @@ import { env } from '../config/env.js';
 import {
   aktifkanTotpSendiri,
   buatKodePemulihanBaru,
-  enrollConfirm,
-  enrollStart,
   konfirmasiResetPassword,
   login as loginService,
   logout as logoutService,
@@ -37,11 +35,9 @@ const pasangSesi = (res, cookie) => res.cookie(env.SESSION_COOKIE_NAME, cookie, 
 
 export const login = async (req, res) => {
   const hasil = await loginService(req.body, meta(req));
-  if (hasil.totpRequired || hasil.enrollmentRequired) {
+  if (hasil.totpRequired) {
     return kirimSukses(res, {
-      message: hasil.totpRequired
-        ? 'Masukkan kode dari aplikasi autentikator.'
-        : 'Akun ini wajib mengaktifkan autentikasi dua faktor.',
+      message: 'Masukkan kode dari aplikasi autentikator.',
       data: hasil
     });
   }
@@ -114,25 +110,6 @@ export const totpPemulihan = async (req, res) => {
   return kirimSukses(res, {
     message: 'Kode pemulihan diterima.',
     data: { user: hasil.user, profile: hasil.profile }
-  });
-};
-
-export const totpEnrollMulai = async (req, res) =>
-  kirimSukses(res, {
-    message: 'Pindai QR code dengan aplikasi autentikator.',
-    data: await enrollStart(req.body)
-  });
-
-export const totpEnrollKonfirmasi = async (req, res) => {
-  const hasil = await enrollConfirm(req.body, meta(req));
-  pasangSesi(res, hasil.cookie);
-  return kirimSukses(res, {
-    message: 'Autentikasi dua faktor aktif.',
-    data: {
-      user: hasil.user,
-      profile: hasil.profile,
-      recoveryCodes: hasil.recoveryCodes
-    }
   });
 };
 

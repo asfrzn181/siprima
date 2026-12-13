@@ -38,8 +38,7 @@ import {
   regenerateRecoveryCodes,
   statusTotp,
   verifikasiLoginTotp,
-  verifikasiRecoveryTotp,
-  wajibTotp
+  verifikasiRecoveryTotp
 } from './totp.service.js';
 
 const tokenAcak = () => randomBytes(32).toString('hex');
@@ -125,12 +124,8 @@ export const login = async ({ email, password }, meta = {}) => {
     return { totpRequired: true, ...tantangan };
   }
 
-  // Wajib mendaftar (kebijakan admin/semua atau setelah reset admin).
-  if (user.totpResetRequired || wajibTotp(user)) {
-    const tantangan = await buatTantangan(user.id, 'enroll', meta);
-    return { enrollmentRequired: true, ...tantangan };
-  }
-
+  // Pendaftaran 2FA dilakukan pengguna sendiri lewat halaman pengaturan akun.
+  // Login tidak pernah menampilkan QR/enrollment.
   return buatSesiLogin(user.id, meta);
 };
 
@@ -166,46 +161,6 @@ export const verifikasiKodePemulihan = async ({ challengeToken, code }, meta = {
   await verifikasiRecoveryTotp(tantangan.user_id, code);
   await tandaiChallengeDipakai(tantangan.id);
   return buatSesiLogin(tantangan.user_id, meta);
-};
-
-export const enrollStart = async ({ challengeToken }) => {
-  pastikanTotpAktif();
-  const tantangan = await cariChallenge(hashSha256(challengeToken), 'enroll');
-  if (!tantangan) {
-    throw new AppError(
-      401,
-      'TOTP_CHALLENGE_TIDAK_VALID',
-      'Sesi pendaftaran tidak valid atau sudah kedaluwarsa. Silakan masuk ulang.'
-    );
-  }
-  const user = await cariUser(tantangan.user_id);
-  if (!user || !user.aktif) throw galatLogin('Akun tidak aktif.');
-  return mulaiEnrollment(user);
-};
-
-export const enrollConfirm = async ({ challengeToken, code }, meta = {}) => {
-  pastikanTotpAktif();
-  const tantangan = await cariChallenge(hashSha256(challengeToken), 'enroll');
-  if (!tantangan) {
-    throw new AppError(
-      401,
-      'TOTP_CHALLENGE_TIDAK_VALID',
-      'Sesi pendaftaran tidak valid atau sudah kedaluwarsa. Silakan masuk ulang.'
-    );
-  }
-
-  await pastikanPercobaan(tantangan);
-  const recoveryCodes = await konfirmasiEnrollment(tantangan.user_id, code);
-  await tandaiChallengeDipakai(tantangan.id);
-  const sesi = await buatSesiLogin(tantangan.user_id, meta);
-  await catatAudit({
-    uid: tantangan.user_id,
-    nama: tantangan.nama,
-    aksi: AKSI_AUDIT.AKTIFKAN_TOTP,
-    koleksi: 'users',
-    docId: tantangan.user_id
-  });
-  return { ...sesi, recoveryCodes };
 };
 
 export const setupTotp = async (aktor) => {

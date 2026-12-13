@@ -96,12 +96,6 @@ export const verifyTotp = (challengeToken, code) =>
 export const verifyRecovery = (challengeToken, code) =>
   api.post('/auth/totp/recovery', { challengeToken, code }, { tanpaLogoutSesi: true });
 
-export const startTotpEnrollment = (challengeToken) =>
-  api.post('/auth/totp/enroll/start', { challengeToken }, { tanpaLogoutSesi: true });
-
-export const confirmTotpEnrollment = (challengeToken, code) =>
-  api.post('/auth/totp/enroll/confirm', { challengeToken, code }, { tanpaLogoutSesi: true });
-
 export const totpStatus = () => api.get('/auth/totp/status');
 export const totpSetup = () => api.post('/auth/totp/setup');
 export const totpActivate = (code) => api.post('/auth/totp/activate', { code });

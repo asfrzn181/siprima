@@ -9,8 +9,6 @@ import {
   reset,
   sesi,
   totpAktifkan,
-  totpEnrollKonfirmasi,
-  totpEnrollMulai,
   totpKodePemulihan,
   totpNonaktifkan,
   totpPemulihan,
@@ -30,8 +28,6 @@ import {
   skemaLupaSandi,
   skemaRegister,
   skemaResetSandi,
-  skemaTotpEnrollKonfirmasi,
-  skemaTotpEnrollMulai,
   skemaTotpKode,
   skemaTotpNonaktif,
   skemaTotpPemulihan,
@@ -64,21 +60,6 @@ authRouter.post(
   validasi(skemaTotpPemulihan),
   totpPemulihan
 );
-authRouter.post(
-  '/totp/enroll/start',
-  batasiTotp,
-  verifikasiCsrf,
-  validasi(skemaTotpEnrollMulai),
-  totpEnrollMulai
-);
-authRouter.post(
-  '/totp/enroll/confirm',
-  batasiTotp,
-  verifikasiCsrf,
-  validasi(skemaTotpEnrollKonfirmasi),
-  totpEnrollKonfirmasi
-);
-
 // Pengaturan 2FA untuk pengguna yang sudah punya sesi.
 authRouter.get('/totp/status', wajibLogin, totpStatus);
 authRouter.post('/totp/setup', wajibLogin, batasiTotp, verifikasiCsrf, totpSetup);

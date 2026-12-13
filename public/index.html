@@ -44,21 +44,6 @@
           <button id="otp-back" class="button secondary" type="button">Kembali</button>
           <p id="otp-error" class="form-error" role="alert" hidden></p>
         </form>
-        <form id="enroll-form" class="stack" hidden novalidate>
-          <p class="muted">Akun ini wajib memakai autentikasi dua faktor. Pindai QR berikut dengan Google Authenticator, lalu masukkan kode 6 digit.</p>
-          <img id="enroll-qr" alt="QR code autentikator" width="200" height="200">
-          <label for="enroll-secret">Kunci manual (jika QR tidak bisa dipindai)</label>
-          <input id="enroll-secret" type="text" readonly>
-          <label for="enroll-code">Kode verifikasi</label>
-          <input id="enroll-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
-          <button class="button primary" type="submit">Aktifkan</button>
-          <p id="enroll-error" class="form-error" role="alert" hidden></p>
-        </form>
-        <div id="recovery-panel" class="stack" hidden>
-          <p class="muted">Simpan kode pemulihan berikut. Kode hanya ditampilkan sekali dan masing-masing hanya bisa dipakai satu kali.</p>
-          <ul id="recovery-list" class="recovery-list"></ul>
-          <button id="recovery-lanjut" class="button primary" type="button">Saya sudah menyimpan, lanjut</button>
-        </div>
       </div>
     </section>
   </main>

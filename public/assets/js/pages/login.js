@@ -1,25 +1,15 @@
-import {
-  confirmTotpEnrollment,
-  login,
-  startTotpEnrollment,
-  verifyRecovery,
-  verifyTotp
-} from '../api/client.js';
+import { login, verifyRecovery, verifyTotp } from '../api/client.js';
 
 const loginForm = document.querySelector('#login-form');
 const otpForm = document.querySelector('#otp-form');
-const enrollForm = document.querySelector('#enroll-form');
-const recoveryPanel = document.querySelector('#recovery-panel');
-const panel = [loginForm, otpForm, enrollForm, recoveryPanel];
+const panel = [loginForm, otpForm];
 
 const loginError = document.querySelector('#login-error');
 const otpError = document.querySelector('#otp-error');
-const enrollError = document.querySelector('#enroll-error');
 const otpToggle = document.querySelector('#otp-recovery-toggle');
 const otpBack = document.querySelector('#otp-back');
 
 let challengeToken = '';
-let profilSetelah = null;
 let modePemulihan = false;
 
 const tampilkan = (aktif) => {
@@ -58,32 +48,6 @@ const aturModePemulihan = (aktif) => {
   input.focus();
 };
 
-const tampilkanKodePemulihan = (kode) => {
-  const daftar = document.querySelector('#recovery-list');
-  daftar.replaceChildren();
-  (kode || []).forEach((item) => {
-    const li = document.createElement('li');
-    li.textContent = item;
-    daftar.append(li);
-  });
-  tampilkan(recoveryPanel);
-};
-
-const mulaiEnrollment = async () => {
-  try {
-    const data = await startTotpEnrollment(challengeToken);
-    document.querySelector('#enroll-qr').src = data.qrDataUrl;
-    document.querySelector('#enroll-secret').value = data.secret;
-    enrollForm.elements.code.value = '';
-    enrollError.hidden = true;
-    tampilkan(enrollForm);
-    enrollForm.elements.code.focus();
-  } catch (galat) {
-    tampilError(loginError, galat.message || 'Pendaftaran autentikasi dua faktor gagal.');
-    tampilkan(loginForm);
-  }
-};
-
 const togglePassword = document.querySelector('#toggle-password');
 const inputPassword = loginForm.elements.password;
 if (togglePassword && inputPassword) {
@@ -97,7 +61,7 @@ if (togglePassword && inputPassword) {
 
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  sembunyikanError(loginError, otpError, enrollError);
+  sembunyikanError(loginError, otpError);
   const email = loginForm.elements.email.value.trim();
   const password = loginForm.elements.password.value;
   if (!email || !password) {
@@ -115,9 +79,6 @@ loginForm.addEventListener('submit', async (event) => {
       aturModePemulihan(false);
       tampilkan(otpForm);
       otpForm.elements.code.focus();
-    } else if (data.enrollmentRequired) {
-      challengeToken = data.challengeToken;
-      await mulaiEnrollment();
     } else {
       arahkan(data.profile);
     }
@@ -158,30 +119,6 @@ otpForm.addEventListener('submit', async (event) => {
   }
 });
 
-enrollForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  sembunyikanError(enrollError);
-  const kode = enrollForm.elements.code.value.trim();
-  if (!/^\d{6}$/.test(kode)) {
-    tampilError(enrollError, 'Masukkan 6 digit kode autentikasi.');
-    return;
-  }
-
-  const tombol = enrollForm.querySelector('button[type="submit"]');
-  tombol.disabled = true;
-  tombol.textContent = 'Mengaktifkan…';
-  try {
-    const data = await confirmTotpEnrollment(challengeToken, kode);
-    profilSetelah = data.profile;
-    tampilkanKodePemulihan(data.recoveryCodes);
-  } catch (galat) {
-    tampilError(enrollError, galat.message || 'Kode salah atau sudah dipakai.');
-  } finally {
-    tombol.disabled = false;
-    tombol.textContent = 'Aktifkan';
-  }
-});
-
 otpToggle.addEventListener('click', () => aturModePemulihan(!modePemulihan));
 
 otpBack.addEventListener('click', () => {
@@ -190,8 +127,4 @@ otpBack.addEventListener('click', () => {
   otpForm.reset();
   aturModePemulihan(false);
   tampilkan(loginForm);
-});
-
-document.querySelector('#recovery-lanjut').addEventListener('click', () => {
-  if (profilSetelah) arahkan(profilSetelah);
 });

@@ -43,7 +43,7 @@ const buatAgen = (app) => {
   return { agen, post };
 };
 
-test('alur TOTP: enrollment, login 2 tahap, replay, recovery, lockout, admin reset', { skip: lewati }, async () => {
+test('alur TOTP: enrollment via pengaturan, login 2 tahap, replay, recovery, lockout, admin reset', { skip: lewati }, async () => {
   const { app } = await import('../src/app.js');
   const { query, tutupPool } = await import('../src/config/db.js');
   const { hashSha256 } = await import('../src/utils/hash.js');
@@ -227,10 +227,37 @@ test('alur TOTP: enrollment, login 2 tahap, replay, recovery, lockout, admin res
     assert.equal(audit[0].user_id, adminId);
     assert.equal(JSON.stringify(audit[0]).includes(secret), false, 'Secret tidak boleh masuk audit.');
 
-    // 11. Login berikutnya wajib enrollment ulang.
+    // 11. Login setelah reset tidak memaksa enrollment di halaman login.
+    // Pendaftaran ulang dilakukan pengguna lewat halaman pengaturan akun.
     const login7 = await klien.post('/api/auth/login', { email, password: SANDI });
     assert.equal(login7.status, 200, login7.body.message);
-    assert.equal(login7.body.data.enrollmentRequired, true);
+    assert.equal(login7.body.data.totpRequired, undefined);
+    assert.equal(login7.body.data.enrollmentRequired, undefined);
+    assert.equal(login7.body.data.profile.totpEnabled, false);
+    assert.equal((await klien.agen.get('/api/auth/session')).status, 200);
+
+    const tantanganEnroll = await query(
+      "SELECT COUNT(*) AS n FROM auth_challenges WHERE user_id = ? AND purpose = 'enroll'",
+      [userId]
+    );
+    assert.equal(tantanganEnroll[0].n, 0, 'Login tidak boleh membuat tantangan enrollment.');
+
+    // 12. Pendaftaran ulang lewat endpoint pengaturan akun (sesi penuh).
+    const setupUlang = await klien.post('/api/auth/totp/setup');
+    assert.equal(setupUlang.status, 200, setupUlang.body.message);
+    const secretBaru = setupUlang.body.data.secret;
+    const aktifkanUlang = await klien.post('/api/auth/totp/activate', {
+      code: await generate({ secret: secretBaru })
+    });
+    assert.equal(aktifkanUlang.status, 200, aktifkanUlang.body.message);
+    assert.equal(aktifkanUlang.body.data.recoveryCodes.length, 10);
+
+    const sesudahDaftarUlang = await query(
+      'SELECT totp_enabled, totp_reset_required FROM users WHERE id = ?',
+      [userId]
+    );
+    assert.equal(sesudahDaftarUlang[0].totp_enabled, 1);
+    assert.equal(sesudahDaftarUlang[0].totp_reset_required, 0);
   } finally {
     await query('DELETE FROM audit_log WHERE user_id IN (?, ?)', [userId, adminId]);
     await query('DELETE FROM users WHERE id IN (?, ?)', [userId, adminId]);
