@@ -1,0 +1,26 @@
+{
+  "name": "siprima-sso",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SSO OIDC sederhana untuk SiPrima dan aplikasi internal lainnya.",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed.js",
+    "client:create": "node scripts/create-client.js",
+    "user:create": "node scripts/create-user.js",
+    "totp:reset": "node scripts/reset-totp.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.2.3",
+    "express": "^5.3.0",
+    "mysql2": "^3.27.0",
+    "oidc-provider": "^9.16.1",
+    "otplib": "^13.6.0",
+    "qrcode": "^1.5.4"
+  }
+}
