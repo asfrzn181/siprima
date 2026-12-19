@@ -25,6 +25,53 @@ CREATE TABLE IF NOT EXISTS sso_users (
   UNIQUE KEY uq_sso_users_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- RBAC terpusat. `sso_users.role` dipertahankan sebagai peran utama/legacy,
+-- sedangkan keanggotaan peran yang sebenarnya ada di sso_user_roles.
+CREATE TABLE IF NOT EXISTS sso_roles (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  slug VARCHAR(50) NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  description VARCHAR(255) NULL,
+  is_system TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_sso_roles_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sso_permissions (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  slug VARCHAR(100) NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  app VARCHAR(50) NOT NULL DEFAULT 'sso',
+  description VARCHAR(255) NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_sso_permissions_slug (slug),
+  KEY idx_sso_permissions_app (app)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sso_user_roles (
+  user_id BIGINT UNSIGNED NOT NULL,
+  role_id BIGINT UNSIGNED NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (user_id, role_id),
+  KEY idx_sso_user_roles_role (role_id),
+  CONSTRAINT fk_sso_user_roles_user FOREIGN KEY (user_id) REFERENCES sso_users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_sso_user_roles_role FOREIGN KEY (role_id) REFERENCES sso_roles (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sso_role_permissions (
+  role_id BIGINT UNSIGNED NOT NULL,
+  permission_id BIGINT UNSIGNED NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (role_id, permission_id),
+  KEY idx_sso_role_permissions_permission (permission_id),
+  CONSTRAINT fk_sso_role_permissions_role FOREIGN KEY (role_id) REFERENCES sso_roles (id) ON DELETE CASCADE,
+  CONSTRAINT fk_sso_role_permissions_permission FOREIGN KEY (permission_id) REFERENCES sso_permissions (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS sso_recovery_codes (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id BIGINT UNSIGNED NOT NULL,
@@ -116,3 +163,38 @@ CREATE TABLE IF NOT EXISTS sso_audit_logs (
   KEY idx_sso_audit_user (user_id, created_at),
   KEY idx_sso_audit_aksi (aksi, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Data awal RBAC. Idempoten; aman dijalankan berulang.
+-- ---------------------------------------------------------------------------
+INSERT IGNORE INTO sso_roles (slug, name, description, is_system) VALUES
+  ('admin', 'Administrator', 'Akses penuh ke pengelolaan SSO.', 1),
+  ('user', 'Pengguna', 'Akses dasar sebagai pengguna aplikasi.', 1),
+  ('operator', 'Operator', 'Peran operasional untuk aplikasi klien.', 0),
+  ('pimpinan', 'Pimpinan', 'Peran pimpinan untuk aplikasi klien.', 0),
+  ('bidang', 'Bidang', 'Peran unit/bidang untuk aplikasi klien.', 0);
+
+INSERT IGNORE INTO sso_permissions (slug, name, app, description) VALUES
+  ('sso.users.read', 'Melihat pengguna', 'sso', 'Melihat daftar dan detail akun SSO.'),
+  ('sso.users.manage', 'Mengelola pengguna', 'sso', 'Membuat, mengubah, menonaktifkan, dan mereset akun SSO.'),
+  ('sso.roles.read', 'Melihat peran & izin', 'sso', 'Melihat daftar peran dan izin SSO.'),
+  ('sso.roles.manage', 'Mengelola peran & izin', 'sso', 'Membuat dan mengubah peran serta izin SSO.');
+
+-- Peran admin selalu dianggap memiliki semua izin di kode. Baris ini menjaga
+-- tampilan jumlah izin dan kompatibilitas query RBAC biasa.
+INSERT IGNORE INTO sso_role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+FROM sso_roles r
+CROSS JOIN sso_permissions p
+WHERE r.slug = 'admin';
+
+-- Migrasikan nilai role lama ke tabel peran dan keanggotaan pengguna.
+INSERT IGNORE INTO sso_roles (slug, name, description, is_system)
+SELECT DISTINCT u.role, u.role, 'Dibuat otomatis dari data pengguna lama.', 0
+FROM sso_users u
+WHERE u.role IS NOT NULL AND u.role <> '';
+
+INSERT IGNORE INTO sso_user_roles (user_id, role_id)
+SELECT u.id, r.id
+FROM sso_users u
+JOIN sso_roles r ON r.slug = u.role;

@@ -1,4 +1,5 @@
 import { one, query } from '../config/db.js';
+import { roleDariSlug, simpanPeranUser } from './rbac.repository.js';
 
 export const normalisasiEmail = (email) => String(email || '').trim().toLowerCase();
 
@@ -14,13 +15,37 @@ export const cariUserLoginById = (id) =>
     [id]
   );
 
-export const buatUser = async ({ email, name, passwordHash, role = 'user' }) => {
+export const buatUser = async ({
+  email,
+  name,
+  passwordHash,
+  role = 'user',
+  roles = null,
+  aktif = true
+}) => {
+  const daftarSlug = Array.isArray(roles) && roles.length ? roles : [role || 'user'];
+  const roleDitemukan = await roleDariSlug(daftarSlug);
+  if (roleDitemukan.length !== new Set(daftarSlug).size) {
+    throw new Error(`Peran tidak ditemukan: ${daftarSlug.join(', ')}. Buat peran terlebih dahulu.`);
+  }
+
   const hasil = await query(
-    `INSERT INTO sso_users (email, name, password_hash, role)
-     VALUES (?, ?, ?, ?)`,
-    [normalisasiEmail(email), String(name).trim(), passwordHash, String(role || 'user').trim()]
+    `INSERT INTO sso_users (email, name, password_hash, role, aktif)
+     VALUES (?, ?, ?, ?, ?)`,
+    [
+      normalisasiEmail(email),
+      String(name).trim(),
+      passwordHash,
+      String(roleDitemukan[0]?.slug || 'user'),
+      aktif ? 1 : 0
+    ]
   );
-  return cariUserById(hasil.insertId);
+  const user = await cariUserById(hasil.insertId);
+  await simpanPeranUser(
+    user.id,
+    roleDitemukan.map((item) => item.id)
+  );
+  return cariUserById(user.id);
 };
 
 export const perbaruiLoginTerakhir = (id) =>
@@ -103,3 +128,77 @@ export const resetTotpPaksa = (id) =>
       WHERE id = ?`,
     [id]
   );
+
+// ---------------------------------------------------------------------------
+// Pengelolaan akun oleh pengguna sendiri dan administrator.
+// ---------------------------------------------------------------------------
+export const perbaruiNamaUser = (id, name) =>
+  query('UPDATE sso_users SET name = ? WHERE id = ?', [String(name).trim(), Number(id)]);
+
+export const perbaruiSandiUser = (id, passwordHash) =>
+  query('UPDATE sso_users SET password_hash = ? WHERE id = ?', [passwordHash, Number(id)]);
+
+export const perbaruiUserAdmin = (id, { email, name, aktif }) =>
+  query('UPDATE sso_users SET email = ?, name = ?, aktif = ? WHERE id = ?', [
+    normalisasiEmail(email),
+    String(name).trim(),
+    aktif ? 1 : 0,
+    Number(id)
+  ]);
+
+const SUBQUERY_PERAN = `(
+  SELECT GROUP_CONCAT(r.slug ORDER BY r.slug SEPARATOR ',')
+    FROM sso_user_roles ur
+    JOIN sso_roles r ON r.id = ur.role_id
+   WHERE ur.user_id = u.id
+)`;
+
+export const daftarUserAdmin = async ({ q = '', limit = 20, offset = 0 } = {}) => {
+  const cari = String(q || '').trim();
+  const pola = `%${cari}%`;
+  return query(
+    `SELECT u.*, ${SUBQUERY_PERAN} AS role_slugs
+       FROM sso_users u
+      WHERE (? = '' OR u.email LIKE ? OR u.name LIKE ?)
+      ORDER BY u.created_at DESC, u.id DESC
+      LIMIT ? OFFSET ?`,
+    [cari, pola, pola, Number(limit), Number(offset)]
+  );
+};
+
+export const hitungUserAdmin = async (q = '') => {
+  const cari = String(q || '').trim();
+  const pola = `%${cari}%`;
+  const baris = await one(
+    `SELECT COUNT(*) AS jumlah
+       FROM sso_users u
+      WHERE (? = '' OR u.email LIKE ? OR u.name LIKE ?)`,
+    [cari, pola, pola]
+  );
+  return Number(baris?.jumlah || 0);
+};
+
+export const cariUserAdminById = (id) =>
+  one(
+    `SELECT u.*, ${SUBQUERY_PERAN} AS role_slugs
+       FROM sso_users u
+      WHERE u.id = ?
+      LIMIT 1`,
+    [Number(id)]
+  );
+
+export const statistikUser = async () => {
+  const baris = await one(
+    `SELECT COUNT(*) AS total,
+            SUM(CASE WHEN aktif = 1 THEN 1 ELSE 0 END) AS aktif,
+            SUM(CASE WHEN totp_enabled = 1 THEN 1 ELSE 0 END) AS totp,
+            SUM(CASE WHEN aktif = 0 THEN 1 ELSE 0 END) AS nonaktif
+       FROM sso_users`
+  );
+  return {
+    total: Number(baris?.total || 0),
+    aktif: Number(baris?.aktif || 0),
+    nonaktif: Number(baris?.nonaktif || 0),
+    totp: Number(baris?.totp || 0)
+  };
+};

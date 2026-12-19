@@ -9,7 +9,9 @@ mereka memverifikasi ID token/access token dari SSO lalu memetakan `sub` ke akun
 - Login: email + kata sandi
 - 2FA: TOTP + 10 kode pemulihan sekali pakai, didaftarkan lewat halaman akun (bukan di layar login)
 - OAuth/OIDC: Authorization Code + PKCE **S256 wajib**, redirect query biasa
-- Klaim: `sub`, `email`, `name`, `preferred_username`, `email_verified`, `roles`
+- Klaim: `sub`, `email`, `name`, `preferred_username`, `email_verified`, `roles`, `permissions`
+- RBAC terpusat: peran (`sso_roles`), izin granular (`sso_permissions`), dan keanggotaan pengguna-peran (`sso_user_roles`)
+- UI admin: kelola akun pengguna, peran, izin, reset sandi/2FA, dan cabut sesi
 - Klien first-party: consent otomatis. Klien third-party (`--third-party`): layar consent
 
 ## Prasyarat
@@ -87,8 +89,8 @@ npm run migrate
 npm run seed
 ```
 
-- `migrate` membuat database `siprima_sso` (jika user MySQL punya izin) dan 7 tabel.
-- `seed` membuat akun admin dari `SSO_ADMIN_EMAIL` / `SSO_ADMIN_PASSWORD`. Aman dijalankan berulang; admin yang sudah ada tidak diubah.
+- `migrate` membuat database `siprima_sso` (jika user MySQL punya izin) dan 11 tabel, termasuk tabel RBAC serta peran/izin awal.
+- `seed` membuat akun admin dari `SSO_ADMIN_EMAIL` / `SSO_ADMIN_PASSWORD` dengan peran `admin`. Aman dijalankan berulang; admin yang sudah ada tidak diubah.
 
 ### 3. Jalankan server
 
@@ -100,20 +102,54 @@ Buka:
 
 - Login/akun SSO: <http://localhost:3100/sso/login>
 - Halaman akun & pendaftaran 2FA: <http://localhost:3100/sso/account>
+- Halaman admin akun & RBAC: <http://localhost:3100/sso/admin>
 - Discovery OIDC: <http://localhost:3100/sso/.well-known/openid-configuration>
 
-Masuk dengan akun admin dari `.env`. 2FA belum aktif; aktifkan dari halaman **Akun** bila diperlukan.
+Masuk dengan akun admin dari `.env`. Akun admin memiliki peran `admin` (superuser) sehingga dapat membuka halaman `/admin`. 2FA belum aktif; aktifkan dari halaman **Akun** bila diperlukan.
+
+## UI admin & RBAC terpusat
+
+Semua pengelolaan akun dan hak akses dilakukan dari halaman web SSO (tanpa JavaScript):
+
+- **Dasbor** `/admin` — ringkasan jumlah pengguna, status 2FA, peran, dan izin.
+- **Pengguna** `/admin/users` — cari, tambah, ubah profil/email, aktif/nonaktifkan, tetapkan satu atau beberapa peran, reset kata sandi, reset 2FA, dan cabut semua sesi.
+- **Peran** `/admin/roles` — buat/ubah peran dan centang izin yang dimilikinya. Peran sistem (`admin`, `user`) tidak dapat dihapus; peran yang masih dipakai pengguna juga tidak dapat dihapus.
+- **Izin** `/admin/permissions` — daftar izin granular dengan format slug `aplikasi.modul.aksi`, misalnya `siprima.surat.baca`, `siprima.laporan.cetak`, atau `sso.users.manage`.
+
+Aturan penting:
+
+- Pengguna dapat memiliki banyak peran sekaligus; gabungan izin semua perannya menjadi izin efektif (`permissions`).
+- Peran `admin` selalu memiliki seluruh izin, termasuk izin yang baru dibuat, dan tidak dapat dihapus.
+- Admin tidak dapat menonaktifkan akunnya sendiri, dan administrator aktif terakhir tidak dapat dinonaktifkan atau dicabut peran `admin`-nya.
+- Halaman admin dilindungi izin: `sso.users.read`, `sso.users.manage`, `sso.roles.read`, dan `sso.roles.manage`. Pengguna dengan izin baca saja dapat melihat data tanpa formulir pengubahan.
+- Semua form admin memakai CSRF token dan sesi login SSO.
+- Pengguna sendiri dapat mengubah nama dan kata sandi lewat `/account`. Mengubah kata sandi mencabut sesi di perangkat lain.
+- Reset 2FA oleh admin mengosongkan secret/kode pemulihan, menandai perlunya pendaftaran ulang 2FA, dan mencabut seluruh sesi pengguna tersebut.
+
+Klaim OIDC saat scope `roles` diminta berisi dua array slug:
+
+```json
+{
+  "roles": ["operator", "pimpinan"],
+  "permissions": ["siprima.surat.baca", "siprima.laporan.cetak"]
+}
+```
+
+Aplikasi klien dapat memakai `roles`/`permissions` untuk otorisasi lokal, selama tetap memverifikasi ID token/access token dari SSO.
 
 ## Menambah pengguna dan klien
 
 ### Pengguna
+
+Pengelolaan pengguna normalnya dilakukan lewat halaman **Pengguna** di `/admin/users`. Untuk pembuatan cepat dari terminal:
 
 ```bash
 npm run user:create -- --email staf@example.com --name "Nama Staf" --password "sandi-minimal-10" --role user
 ```
 
 - Password minimal 10 karakter.
-- Role bebas dipakai untuk klaim `roles` (contoh: `user`, `admin`, `operator`). Otorisasi per aplikasi tetap diatur oleh aplikasi klien.
+- `--role` harus **sudah ada** di tabel `sso_roles`. Peran bawaan setelah `npm run migrate`: `admin`, `user`, `operator`, `pimpinan`, `bidang`. Buat peran baru lewat `/admin/roles` sebelum memakainya di CLI.
+- Untuk memberikan beberapa peran atau mengatur izin rinci, gunakan UI admin.
 
 ### Klien OIDC
 
@@ -166,7 +202,7 @@ Catatan `offline_access` / refresh token:
 
 - `oidc-provider` hanya mengeluarkan refresh token bila permintaan otorisasi menyertakan `offline_access` **dan** `prompt=consent`.
 - Untuk kebutuhan login SiPrima, access token + ID token + sesi SSO sudah cukup; tidak wajib memakai refresh token.
-- ID token sudah membawa klaim scope (`email`, `name`, `roles`, `preferred_username`), sehingga klien bisa langsung membacanya setelah verifikasi tanda tangan dan `iss`/`aud`/`nonce`. `/me` tetap tersedia untuk mengambil klaim dengan access token.
+- ID token sudah membawa klaim scope (`email`, `name`, `roles`, `permissions`, `preferred_username`), sehingga klien bisa langsung membacanya setelah verifikasi tanda tangan dan `iss`/`aud`/`nonce`. `/me` tetap tersedia untuk mengambil klaim dengan access token.
 
 ## Alur lokal singkat
 
@@ -180,9 +216,9 @@ Catatan `offline_access` / refresh token:
 
 | Perintah | Kegunaan |
 | --- | --- |
-| `npm run migrate` | Buat database/tabel skema SSO |
-| `npm run seed` | Buat admin awal dari `.env` |
-| `npm run user:create -- ...` | Tambah pengguna |
+| `npm run migrate` | Buat database/tabel skema SSO + tabel RBAC |
+| `npm run seed` | Buat admin awal dari `.env` (dengan peran `admin`) |
+| `npm run user:create -- ...` | Tambah pengguna (peran harus sudah ada) |
 | `npm run client:create -- ...` | Tambah/perbarui klien OIDC |
 | `npm run totp:reset -- --email <email>` | Reset paksa 2FA pengguna; seluruh sesi dicabut |
 | `npm run dev` | Jalankan server dengan watch |
@@ -217,7 +253,8 @@ Setelah reset, pengguna bisa login dengan password lalu mendaftarkan ulang auten
 ## Keamanan yang sudah diterapkan
 
 - Cookie SSO host-only (`Path=/sso`, tanpa `Domain`), `HttpOnly`, `SameSite=Lax`, `Secure` saat HTTPS.
-- CSRF double-submit untuk form web dan interaksi OIDC.
+- CSRF double-submit untuk form web, form admin, dan interaksi OIDC.
+- RBAC terpusat dengan peran sistem `admin` terlindungi; admin aktif terakhir tidak dapat dinonaktifkan atau dicabut peran admin-nya.
 - Sesi disimpan sebagai hash SHA-256 di database; cookie berisi token acak.
 - Secret TOTP dan secret klien dienkripsi AES-256-GCM.
 - Kode pemulihan disimpan sebagai hash dan sekali pakai; TOTP dilindungi anti-replay per time-step.

@@ -48,3 +48,15 @@ export const cabutSesiUser = (userId) =>
   query('UPDATE sso_sessions SET revoked_at = NOW(3) WHERE user_id = ? AND revoked_at IS NULL', [
     userId
   ]);
+
+export const cabutSesiSelain = (userId, token) => {
+  if (!token || typeof token !== 'string') return Promise.resolve();
+  return query(
+    `UPDATE sso_sessions
+        SET revoked_at = NOW(3)
+      WHERE user_id = ?
+        AND token_hash <> ?
+        AND revoked_at IS NULL`,
+    [userId, hashToken(token)]
+  );
+};

@@ -12,11 +12,13 @@ import {
 
 const BANTUAN = `
 Penggunaan:
-  npm run user:create -- --email <email> --name "<nama>" --password <sandi> [--role user|admin|operator]
+  npm run user:create -- --email <email> --name "<nama>" --password <sandi> [--role <slug-peran>]
 
 Keterangan:
   --password minimal 10 karakter (gunakan tanda kutip bila ada karakter khusus).
-  --role     default "user".
+  --role     default "user". Peran harus sudah ada di tabel sso_roles; buat
+             peran baru lebih dulu lewat UI admin SSO (/admin/roles) atau
+             gunakan salah satu peran bawaan: admin, user, operator, pimpinan, bidang.
 `;
 
 const jalankan = async () => {
@@ -32,8 +34,10 @@ const jalankan = async () => {
   const role = String(ambil(opsi, 'role') || 'user')
     .trim()
     .toLowerCase();
-  if (!/^[a-z0-9_-]{1,50}$/.test(role)) {
-    throw new Error('--role hanya boleh huruf kecil, angka, garis bawah, atau tanda hubung (maks 50).');
+  if (!/^[a-z0-9][a-z0-9._-]{1,49}$/.test(role)) {
+    throw new Error(
+      '--role harus 2-50 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.'
+    );
   }
 
   const adaUser = await cariUserByEmail(email);

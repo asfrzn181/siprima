@@ -1,12 +1,13 @@
 import { esc, renderLayout, urlSso } from './layout.js';
+import { navigasiSso } from './nav.js';
 
-const inputTersembunyi = (data = {}) =>
+export const inputTersembunyi = (data = {}) =>
   Object.entries(data)
     .filter(([, nilai]) => nilai !== undefined && nilai !== null)
     .map(([nama, nilai]) => `<input type="hidden" name="${esc(nama)}" value="${esc(nilai)}">`)
     .join('\n      ');
 
-const pesanAlert = (teks, jenis = 'galat') =>
+export const pesanAlert = (teks, jenis = 'galat') =>
   teks ? `<div class="alert ${jenis}" role="${jenis === 'galat' ? 'alert' : 'status'}">${esc(teks)}</div>` : '';
 
 const kelompokSecret = (secret = '') =>
@@ -108,19 +109,30 @@ export const halamanOtp = ({
 // ---------------------------------------------------------------------------
 export const halamanAkun = ({
   user,
+  peran = [],
+  izin = [],
+  admin = false,
   totpEnabled = false,
   recoveryTersisa = 0,
   csrf,
   pesan = '',
   galat = '',
   totpTersedia = true
-} = {}) =>
-  renderLayout({
+} = {}) => {
+  const daftarPeran =
+    Array.isArray(peran) && peran.length
+      ? peran
+      : user?.role
+        ? [{ slug: user.role, name: user.role }]
+        : [];
+  const daftarIzin = Array.isArray(izin) ? izin : [];
+  return renderLayout({
     judul: 'Akun saya',
     ukuran: 'lebar',
+    nav: navigasiSso({ aktif: 'akun', izin: daftarIzin, admin }),
     isi: `
     <h1>Akun saya</h1>
-    <p class="sub">Kelola profil dan keamanan akun SSO Anda.</p>
+    <p class="sub">Kelola profil, peran, dan keamanan akun SSO Anda.</p>
     ${pesanAlert(pesan, 'sukses')}
     ${pesanAlert(galat)}
 
@@ -128,7 +140,56 @@ export const halamanAkun = ({
       <h2>Profil</h2>
       <div class="baris-info"><span>Nama</span><strong>${esc(user?.name || '-')}</strong></div>
       <div class="baris-info"><span>Email</span><strong>${esc(user?.email || '-')}</strong></div>
-      <div class="baris-info"><span>Peran</span><strong>${esc(user?.role || 'user')}</strong></div>
+      <div class="baris-info">
+        <span>Peran</span>
+        <strong>
+          <span class="daftar-badge">
+            ${daftarPeran.map((role) => `<span class="badge">${esc(role.name || role.slug)}</span>`).join('') || '<span class="badge">user</span>'}
+          </span>
+        </strong>
+      </div>
+      <div class="baris-info">
+        <span>Izin efektif</span>
+        <strong>
+          ${
+            daftarIzin.length
+              ? `<span class="daftar-badge">${daftarIzin.map((item) => `<span class="badge info" title="${esc(item.name || '')}">${esc(item.slug)}</span>`).join('')}</span>`
+              : '<span class="sub">Belum ada izin khusus</span>'
+          }
+        </strong>
+      </div>
+      <details class="recovery" style="margin-top:12px">
+        <summary>Ubah nama profil</summary>
+        <form method="post" action="${esc(urlSso('/account/profil'))}" autocomplete="off">
+          ${inputTersembunyi({ _csrf: csrf })}
+          <label for="profil-name">Nama</label>
+          <input id="profil-name" name="name" type="text" maxlength="150" required value="${esc(user?.name || '')}">
+          <div class="aksi-baris">
+            <button type="submit" class="kecil">Simpan nama</button>
+          </div>
+        </form>
+        <p class="sub" style="margin-top:8px;margin-bottom:0">Email hanya dapat diubah oleh administrator SSO.</p>
+      </details>
+    </div>
+
+    <div class="panel">
+      <h2>Kata sandi</h2>
+      <p class="sub">Gunakan minimal 10 karakter. Setelah kata sandi diubah, sesi di perangkat lain akan dicabut.</p>
+      <details class="recovery" style="margin-top:8px">
+        <summary>Ubah kata sandi</summary>
+        <form method="post" action="${esc(urlSso('/account/password'))}" autocomplete="off">
+          ${inputTersembunyi({ _csrf: csrf })}
+          <label for="sandi-lama">Kata sandi saat ini</label>
+          <input id="sandi-lama" name="password_lama" type="password" autocomplete="current-password" maxlength="200" required>
+          <label for="sandi-baru">Kata sandi baru</label>
+          <input id="sandi-baru" name="password_baru" type="password" autocomplete="new-password" minlength="10" maxlength="200" required>
+          <label for="sandi-ulang">Ulangi kata sandi baru</label>
+          <input id="sandi-ulang" name="password_ulang" type="password" autocomplete="new-password" minlength="10" maxlength="200" required>
+          <div class="aksi-baris">
+            <button type="submit" class="kecil">Ubah kata sandi</button>
+          </div>
+        </form>
+      </details>
     </div>
 
     <div class="panel">
@@ -179,6 +240,7 @@ export const halamanAkun = ({
     </div>
     `
   });
+};
 
 // ---------------------------------------------------------------------------
 // Pendaftaran autentikator (QR + kunci manual) di halaman akun.
@@ -240,7 +302,7 @@ const DESKRIPSI_SCOPE = {
   openid: 'Memverifikasi identitas dasar akun Anda (sub).',
   profile: 'Melihat nama, nama pengguna, dan waktu pembaruan profil.',
   email: 'Melihat alamat email dan status verifikasinya.',
-  roles: 'Melihat peran Anda di SSO.',
+  roles: 'Melihat peran dan izin akses Anda di SSO.',
   offline_access: 'Tetap mengakses akun saat Anda tidak sedang aktif (refresh token).'
 };
 
@@ -251,6 +313,7 @@ const LABEL_CLAIM = {
   email: 'Email',
   email_verified: 'Status verifikasi email',
   roles: 'Peran',
+  permissions: 'Izin akses',
   updated_at: 'Waktu pembaruan profil'
 };
 

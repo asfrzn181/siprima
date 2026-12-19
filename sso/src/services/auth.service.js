@@ -17,14 +17,17 @@ import {
   nonaktifkanTotp,
   normalisasiEmail,
   perbaruiLoginTerakhir,
+  perbaruiSandiUser,
   resetGagalTotp,
   simpanPendingTotp
 } from '../repositories/user.repository.js';
 import {
   buatSesi,
   cabutSesi,
+  cabutSesiSelain,
   cariSesiAktif
 } from '../repositories/session.repository.js';
+import { izinUser, peranUser } from '../repositories/rbac.repository.js';
 import {
   buatChallenge,
   cariChallenge,
@@ -355,11 +358,50 @@ export const nonaktifkanTotpSendiri = async (user, { password, code }, meta = {}
 export const ringkasanAkun = async (user) => {
   const terkini = await cariUserById(user.id);
   const recoveryTersisa = terkini?.totp_enabled ? await hitungRecoveryAktif(terkini.id) : 0;
+  const [peran, izin] = await Promise.all([
+    peranUser(terkini.id),
+    izinUser(terkini.id)
+  ]);
   return {
     user: terkini,
+    peran,
+    izin,
+    admin: peran.some((role) => role.slug === 'admin'),
     totpEnabled: Boolean(terkini?.totp_enabled),
     recoveryTersisa
   };
+};
+
+export const gantiSandiSendiri = async (
+  user,
+  { passwordLama, passwordBaru, passwordUlang },
+  meta = {},
+  tokenSesi = ''
+) => {
+  const terkini = await cariUserById(user.id);
+  if (!terkini || !terkini.aktif) {
+    throw new AppError(401, 'SESI_TIDAK_VALID', 'Sesi tidak valid. Silakan masuk kembali.');
+  }
+  const baru = String(passwordBaru || '');
+  if (baru.length < 10 || baru.length > 200) {
+    throw new AppError(400, 'SANDI_TIDAK_VALID', 'Kata sandi baru harus 10-200 karakter.');
+  }
+  if (baru !== String(passwordUlang || '')) {
+    throw new AppError(400, 'KONFIRMASI_SANDI', 'Ulangi kata sandi baru dengan benar.');
+  }
+  const cocok = await verifikasiPassword(String(passwordLama || ''), terkini.password_hash);
+  if (!cocok) {
+    throw new AppError(401, 'SANDI_SALAH', 'Kata sandi saat ini salah.');
+  }
+  await perbaruiSandiUser(terkini.id, await hashPassword(baru));
+  await cabutSesiSelain(terkini.id, tokenSesi);
+  await catatAudit({
+    userId: terkini.id,
+    email: terkini.email,
+    aksi: 'account.password_change',
+    detail: 'Mengubah kata sandi sendiri',
+    ...meta
+  });
 };
 
 export { hashPassword, verifikasiPassword };

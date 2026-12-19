@@ -19,7 +19,7 @@ export const buatProvider = async () => {
       openid: ['sub'],
       profile: ['name', 'preferred_username', 'updated_at'],
       email: ['email', 'email_verified'],
-      roles: ['roles']
+      roles: ['roles', 'permissions']
     },
     // Sertakan klaim scope (email, name, roles, ...) juga di ID token agar
     // klien tidak wajib memanggil /me; userinfo tetap tersedia.

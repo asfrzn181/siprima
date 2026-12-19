@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
 import { buatProvider } from './oidc/provider.js';
 import { buatWebRouter } from './routes/web.js';
+import { buatAdminRouter } from './routes/admin.js';
 import { buatInteractionRouter } from './routes/interaction.js';
 import { pesanGalat } from './utils/AppError.js';
 import { urlSso } from './views/layout.js';
@@ -66,6 +67,7 @@ export const buatApp = async () => {
   app.use(cookieParser());
 
   app.use(buatWebRouter());
+  app.use(buatAdminRouter());
   app.use(buatInteractionRouter(provider));
 
   const callbackProvider = provider.callback();

@@ -29,8 +29,10 @@ import {
   konfirmasiAktivasiTotp,
   nonaktifkanTotpSendiri,
   ringkasanAkun,
+  gantiSandiSendiri,
   totpAktif
 } from '../services/auth.service.js';
+import { perbaruiProfilSendiri } from '../services/admin.service.js';
 import { cariChallenge, hapusChallengeUser } from '../repositories/totp.repository.js';
 import { cariUserById } from '../repositories/user.repository.js';
 import { buatQr, buatUri, dekripsiSecret } from '../services/totp.service.js';
@@ -48,7 +50,9 @@ const formParser = express.urlencoded({ extended: false, limit: '32kb' });
 
 const PESAN_AKUN = Object.freeze({
   '2fa-nonaktif': 'Autentikasi dua faktor berhasil dinonaktifkan.',
-  '2fa-sudah-aktif': 'Autentikasi dua faktor sudah aktif untuk akun ini.'
+  '2fa-sudah-aktif': 'Autentikasi dua faktor sudah aktif untuk akun ini.',
+  'profil-tersimpan': 'Nama profil berhasil disimpan.',
+  'sandi-diubah': 'Kata sandi berhasil diubah. Sesi di perangkat lain telah dicabut.'
 });
 
 const html = (res, isi, status = 200) => res.status(status).type('html').send(isi);
@@ -77,6 +81,9 @@ const tampilkanAkun = async (req, res, sesi, tambahan = {}) => {
     res,
     halamanAkun({
       user: ringkasan.user,
+      peran: ringkasan.peran,
+      izin: ringkasan.izin,
+      admin: ringkasan.admin,
       totpEnabled: ringkasan.totpEnabled,
       recoveryTersisa: ringkasan.recoveryTersisa,
       csrf: pastikanCsrf(req, res),
@@ -303,6 +310,53 @@ export const buatWebRouter = () => {
       const kode = String(req.query?.pesan || '');
       const pesan = PESAN_AKUN[kode] || '';
       await tampilkanAkun(req, res, sesi, { pesan });
+    } catch (galat) {
+      next(galat);
+    }
+  });
+
+  router.post('/account/profil', formParser, tanpaCache, async (req, res, next) => {
+    try {
+      const { sesi } = await ambilSesi(req);
+      if (!sesi) return res.redirect(303, urlSso('/login'));
+      verifikasiCsrf(req);
+      try {
+        await perbaruiProfilSendiri(sesi, { name: req.body?.name }, metaReq(req));
+        return res.redirect(303, `${urlSso('/account')}?pesan=profil-tersimpan`);
+      } catch (galat) {
+        if (galat instanceof AppError && galat.status < 500) {
+          return tampilkanAkun(req, res, sesi, { galat: pesanGalat(galat) });
+        }
+        throw galat;
+      }
+    } catch (galat) {
+      next(galat);
+    }
+  });
+
+  router.post('/account/password', formParser, tanpaCache, async (req, res, next) => {
+    try {
+      const { sesi, token } = await ambilSesi(req);
+      if (!sesi) return res.redirect(303, urlSso('/login'));
+      verifikasiCsrf(req);
+      try {
+        await gantiSandiSendiri(
+          sesi,
+          {
+            passwordLama: req.body?.password_lama,
+            passwordBaru: req.body?.password_baru,
+            passwordUlang: req.body?.password_ulang
+          },
+          metaReq(req),
+          token
+        );
+        return res.redirect(303, `${urlSso('/account')}?pesan=sandi-diubah`);
+      } catch (galat) {
+        if (galat instanceof AppError && galat.status < 500) {
+          return tampilkanAkun(req, res, sesi, { galat: pesanGalat(galat) });
+        }
+        throw galat;
+      }
     } catch (galat) {
       next(galat);
     }
