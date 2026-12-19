@@ -27,7 +27,8 @@ import {
   cabutSesiSelain,
   cariSesiAktif
 } from '../repositories/session.repository.js';
-import { izinUser, peranUser } from '../repositories/rbac.repository.js';
+import { aksesBidangUser, izinUser, peranGlobalUser, peranUser } from '../repositories/rbac.repository.js';
+import { bidangUser } from '../repositories/bidang.repository.js';
 import {
   buatChallenge,
   cariChallenge,
@@ -358,15 +359,21 @@ export const nonaktifkanTotpSendiri = async (user, { password, code }, meta = {}
 export const ringkasanAkun = async (user) => {
   const terkini = await cariUserById(user.id);
   const recoveryTersisa = terkini?.totp_enabled ? await hitungRecoveryAktif(terkini.id) : 0;
-  const [peran, izin] = await Promise.all([
+  const [peran, peranGlobal, izin, bidang, aksesBidang] = await Promise.all([
     peranUser(terkini.id),
-    izinUser(terkini.id)
+    peranGlobalUser(terkini.id),
+    izinUser(terkini.id),
+    bidangUser(terkini.id),
+    aksesBidangUser(terkini.id)
   ]);
   return {
     user: terkini,
     peran,
+    peranGlobal,
+    bidang,
+    aksesBidang,
     izin,
-    admin: peran.some((role) => role.slug === 'admin'),
+    admin: peranGlobal.some((role) => role.slug === 'admin'),
     totpEnabled: Boolean(terkini?.totp_enabled),
     recoveryTersisa
   };

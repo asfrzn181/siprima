@@ -1,5 +1,5 @@
 import { one, query } from '../config/db.js';
-import { roleDariSlug, simpanPeranUser } from './rbac.repository.js';
+import { roleDariSlug, simpanAksesUser, simpanPeranUser } from './rbac.repository.js';
 
 export const normalisasiEmail = (email) => String(email || '').trim().toLowerCase();
 
@@ -21,8 +21,19 @@ export const buatUser = async ({
   passwordHash,
   role = 'user',
   roles = null,
-  aktif = true
+  aktif = true,
+  akses = null
 }) => {
+  if (akses) {
+    const hasil = await query(
+      `INSERT INTO sso_users (email, name, password_hash, role, aktif)
+       VALUES (?, ?, ?, ?, ?)`,
+      [normalisasiEmail(email), String(name).trim(), passwordHash, 'user', aktif ? 1 : 0]
+    );
+    await simpanAksesUser(hasil.insertId, akses);
+    return cariUserById(hasil.insertId);
+  }
+
   const daftarSlug = Array.isArray(roles) && roles.length ? roles : [role || 'user'];
   const roleDitemukan = await roleDariSlug(daftarSlug);
   if (roleDitemukan.length !== new Set(daftarSlug).size) {

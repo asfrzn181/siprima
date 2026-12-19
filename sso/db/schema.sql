@@ -72,6 +72,44 @@ CREATE TABLE IF NOT EXISTS sso_role_permissions (
   CONSTRAINT fk_sso_role_permissions_permission FOREIGN KEY (permission_id) REFERENCES sso_permissions (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- RBAC berbasis bidang: master bidang, keanggotaan bidang pengguna, dan
+-- penugasan peran yang dibatasi pada bidang tertentu.
+CREATE TABLE IF NOT EXISTS sso_bidang (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  kode VARCHAR(40) NOT NULL,
+  nama VARCHAR(150) NOT NULL,
+  description VARCHAR(255) NULL,
+  aktif TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_sso_bidang_kode (kode),
+  KEY idx_sso_bidang_aktif_nama (aktif, nama)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sso_user_bidang (
+  user_id BIGINT UNSIGNED NOT NULL,
+  bidang_id BIGINT UNSIGNED NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (user_id, bidang_id),
+  KEY idx_sso_user_bidang_bidang (bidang_id),
+  CONSTRAINT fk_sso_user_bidang_user FOREIGN KEY (user_id) REFERENCES sso_users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_sso_user_bidang_bidang FOREIGN KEY (bidang_id) REFERENCES sso_bidang (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sso_user_role_bidang (
+  user_id BIGINT UNSIGNED NOT NULL,
+  role_id BIGINT UNSIGNED NOT NULL,
+  bidang_id BIGINT UNSIGNED NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (user_id, role_id, bidang_id),
+  KEY idx_sso_user_role_bidang_role (role_id),
+  KEY idx_sso_user_role_bidang_bidang (bidang_id),
+  CONSTRAINT fk_sso_user_role_bidang_user FOREIGN KEY (user_id) REFERENCES sso_users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_sso_user_role_bidang_role FOREIGN KEY (role_id) REFERENCES sso_roles (id) ON DELETE CASCADE,
+  CONSTRAINT fk_sso_user_role_bidang_bidang FOREIGN KEY (bidang_id) REFERENCES sso_bidang (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS sso_recovery_codes (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id BIGINT UNSIGNED NOT NULL,
@@ -178,7 +216,9 @@ INSERT IGNORE INTO sso_permissions (slug, name, app, description) VALUES
   ('sso.users.read', 'Melihat pengguna', 'sso', 'Melihat daftar dan detail akun SSO.'),
   ('sso.users.manage', 'Mengelola pengguna', 'sso', 'Membuat, mengubah, menonaktifkan, dan mereset akun SSO.'),
   ('sso.roles.read', 'Melihat peran & izin', 'sso', 'Melihat daftar peran dan izin SSO.'),
-  ('sso.roles.manage', 'Mengelola peran & izin', 'sso', 'Membuat dan mengubah peran serta izin SSO.');
+  ('sso.roles.manage', 'Mengelola peran & izin', 'sso', 'Membuat dan mengubah peran serta izin SSO.'),
+  ('sso.bidang.read', 'Melihat bidang', 'sso', 'Melihat daftar dan detail master bidang SSO.'),
+  ('sso.bidang.manage', 'Mengelola bidang', 'sso', 'Membuat, mengubah, dan menghapus master bidang SSO.');
 
 -- Peran admin selalu dianggap memiliki semua izin di kode. Baris ini menjaga
 -- tampilan jumlah izin dan kompatibilitas query RBAC biasa.

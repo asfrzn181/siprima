@@ -14,6 +14,7 @@ import {
   statistikUser
 } from '../repositories/user.repository.js';
 import {
+  aksesBidangUser,
   buatPermission,
   buatRole,
   cariPermissionById,
@@ -28,12 +29,26 @@ import {
   hitungUserRole,
   izinRole,
   izinUser,
+  peranGlobalUser,
   peranUser,
   perbaruiPermission,
   perbaruiRole,
   simpanIzinRole,
-  simpanPeranUser
+  simpanAksesUser
 } from '../repositories/rbac.repository.js';
+import {
+  bidangUser,
+  bidangUserBanyak,
+  buatBidang,
+  cariBidangById,
+  cariBidangByKode,
+  daftarBidang,
+  hapusBidang,
+  hitungPemakaiBidang,
+  normalisasiKodeBidang,
+  peranBidangUser,
+  perbaruiBidang
+} from '../repositories/bidang.repository.js';
 import { cabutSesiUser } from '../repositories/session.repository.js';
 import { hapusChallengeUser, hapusRecoveryCodes } from '../repositories/totp.repository.js';
 import { catatAudit } from '../repositories/audit.repository.js';
@@ -106,6 +121,113 @@ const daftarId = (nilai) => {
 
 const idRoleDariInput = daftarId;
 
+const kodeBidangValid = (nilai) => {
+  const kode = normalisasiKodeBidang(nilai);
+  if (!/^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(kode)) {
+    throw new AppError(
+      400,
+      'KODE_BIDANG_TIDAK_VALID',
+      'Kode bidang harus 2-40 karakter: huruf, angka, garis bawah, atau tanda hubung.'
+    );
+  }
+  return kode;
+};
+
+// Validasi dan normalisasi peran global, keanggotaan bidang, serta peran
+// khusus bidang dari form pengguna.
+const parseAksesPengguna = async (input = {}) => {
+  const roleIds = idRoleDariInput(input.role_ids);
+  const bidangIds = daftarId(input.bidang_ids);
+  const petaRoleBidang =
+    input.role_bidang && typeof input.role_bidang === 'object' && !Array.isArray(input.role_bidang)
+      ? input.role_bidang
+      : {};
+
+  const pasanganAwal = [];
+  for (const [bidangIdMentah, daftarRole] of Object.entries(petaRoleBidang)) {
+    const bidangId = Number(bidangIdMentah);
+    if (!Number.isInteger(bidangId) || bidangId <= 0) continue;
+    for (const roleId of idRoleDariInput(daftarRole)) {
+      pasanganAwal.push({ role_id: roleId, bidang_id: bidangId });
+    }
+  }
+
+  const semuaRoleIds = [...new Set([...roleIds, ...pasanganAwal.map((item) => item.role_id)])];
+  if (!semuaRoleIds.length) {
+    throw new AppError(400, 'PERAN_WAJIB', 'Pilih minimal satu peran untuk pengguna.');
+  }
+
+  const roles = await Promise.all(semuaRoleIds.map((id) => cariRoleById(id)));
+  if (roles.some((role) => !role)) {
+    throw new AppError(400, 'PERAN_TIDAK_VALID', 'Salah satu peran yang dipilih tidak ditemukan.');
+  }
+  const roleById = new Map(roles.map((role) => [Number(role.id), role]));
+
+  if (pasanganAwal.some((item) => roleById.get(Number(item.role_id))?.slug === 'admin')) {
+    throw new AppError(
+      400,
+      'ADMIN_TIDAK_DIBATASI_BIDANG',
+      'Peran admin bersifat global dan tidak dapat dibatasi ke bidang.'
+    );
+  }
+
+  const roleGlobalIds = new Set(roleIds);
+  const pasanganEfektif = pasanganAwal.filter(
+    (item) => !roleGlobalIds.has(Number(item.role_id))
+  );
+
+  const semuaBidangIds = [
+    ...new Set([...bidangIds, ...pasanganEfektif.map((item) => Number(item.bidang_id))])
+  ];
+  let bidangById = new Map();
+  if (semuaBidangIds.length) {
+    const daftar = await Promise.all(semuaBidangIds.map((id) => cariBidangById(id)));
+    if (daftar.some((bidang) => !bidang)) {
+      throw new AppError(400, 'BIDANG_TIDAK_VALID', 'Salah satu bidang yang dipilih tidak ditemukan.');
+    }
+    bidangById = new Map(daftar.map((bidang) => [Number(bidang.id), bidang]));
+  }
+
+  const rolesGlobal = roleIds.map((id) => roleById.get(Number(id))).filter(Boolean);
+  const rolesScoped = pasanganEfektif.map((item) => ({
+    role: roleById.get(Number(item.role_id)),
+    bidang: bidangById.get(Number(item.bidang_id)),
+    role_id: item.role_id,
+    bidang_id: item.bidang_id
+  }));
+
+  return {
+    roleIds,
+    bidangIds: semuaBidangIds,
+    roleBidang: pasanganEfektif,
+    rolesGlobal,
+    rolesScoped,
+    roleById,
+    bidangById
+  };
+};
+
+const ringkasAksesUntukAudit = (akses) => {
+  const global = akses.rolesGlobal.map((role) => role.slug);
+  const scoped = akses.rolesScoped.map(
+    (item) => `${item.role.slug}@${item.bidang.kode}`
+  );
+  const bagianPeran = [...global, ...scoped];
+  const bagianBidang = akses.bidangIds
+    .map((id) => akses.bidangById.get(Number(id))?.kode)
+    .filter(Boolean);
+  const teksPeran = bagianPeran.length ? `peran ${bagianPeran.join(', ')}` : 'tanpa peran';
+  const teksBidang = bagianBidang.length ? `bidang ${bagianBidang.join(', ')}` : 'tanpa bidang';
+  return `${teksPeran}; ${teksBidang}`;
+};
+
+const cekKodeBidangUnik = async (kode, kecualiId = null) => {
+  const ada = await cariBidangByKode(kode);
+  if (ada && Number(ada.id) !== Number(kecualiId)) {
+    throw new AppError(409, 'BIDANG_SUDAH_ADA', 'Kode bidang tersebut sudah digunakan.');
+  }
+};
+
 const catatAksi = (aktor, aksi, detail, meta = {}) =>
   catatAudit({
     userId: aktor?.id || null,
@@ -150,12 +272,18 @@ const pastikanBukanAdminTerakhir = async (user, roleIdsBaru, aktifBaru) => {
 // Dasbor dan pengguna
 // ---------------------------------------------------------------------------
 export const ringkasanAdmin = async () => {
-  const [user, roles, permissions] = await Promise.all([
+  const [user, roles, permissions, bidang] = await Promise.all([
     statistikUser(),
     daftarRole(),
-    daftarPermission()
+    daftarPermission(),
+    daftarBidang()
   ]);
-  return { user, jumlahRole: roles.length, jumlahIzin: permissions.length };
+  return {
+    user,
+    jumlahRole: roles.length,
+    jumlahIzin: permissions.length,
+    jumlahBidang: bidang.length
+  };
 };
 
 export const ambilDaftarUser = async ({ q = '', page = 1 } = {}) => {
@@ -168,10 +296,18 @@ export const ambilDaftarUser = async ({ q = '', page = 1 } = {}) => {
     limit: PER_HALAMAN,
     offset: (halaman - 1) * PER_HALAMAN
   });
+  const bidangRows = await bidangUserBanyak(users.map((user) => user.id));
+  const petaBidang = new Map();
+  for (const baris of bidangRows) {
+    const userId = Number(baris.user_id);
+    if (!petaBidang.has(userId)) petaBidang.set(userId, []);
+    petaBidang.get(userId).push(baris);
+  }
   return {
     users: users.map((user) => ({
       ...user,
-      peran: String(user.role_slugs || '').split(',').filter(Boolean)
+      peran: String(user.role_slugs || '').split(',').filter(Boolean),
+      bidang: petaBidang.get(Number(user.id)) || []
     })),
     q: cari,
     halaman,
@@ -184,14 +320,29 @@ export const ambilDaftarUser = async ({ q = '', page = 1 } = {}) => {
 export const ambilDetailUser = async (id) => {
   const user = await cariUserAdminById(idValid(id, 'ID pengguna'));
   if (!user) throw new AppError(404, 'USER_TIDAK_DITEMUKAN', 'Pengguna tidak ditemukan.');
-  const [peran, semuaRole, izin] = await Promise.all([
-    peranUser(user.id),
-    daftarRole(),
-    izinUser(user.id)
-  ]);
+  const [peran, peranGlobal, semuaRole, izin, semuaBidang, bidang, peranBidang, aksesBidang] =
+    await Promise.all([
+      peranUser(user.id),
+      peranGlobalUser(user.id),
+      daftarRole(),
+      izinUser(user.id),
+      daftarBidang(),
+      bidangUser(user.id),
+      peranBidangUser(user.id),
+      aksesBidangUser(user.id)
+    ]);
   return {
-    user: { ...user, peran, role_slugs: peran.map((role) => role.slug).join(',') },
+    user: {
+      ...user,
+      peran,
+      peran_global: peranGlobal,
+      bidang,
+      role_slugs: peran.map((role) => role.slug).join(',')
+    },
     semuaRole,
+    semuaBidang,
+    peranBidang,
+    aksesBidang,
     izin
   };
 };
@@ -200,36 +351,35 @@ export const buatUserBaru = async (input, meta, aktor) => {
   const email = emailValid(input.email);
   const nama = teks(input.name, 'Nama', { max: 150 });
   const sandi = sandiValid(input.password);
-  let roleIds = idRoleDariInput(input.role_ids);
-  if (!roleIds.length) {
+  let inputAkses = input;
+  const adaPilihanPeran =
+    idRoleDariInput(input.role_ids).length > 0 ||
+    Object.values(input.role_bidang || {}).some((daftar) => idRoleDariInput(daftar).length > 0);
+  if (!adaPilihanPeran) {
     const roleDefault = await cariRoleBySlug('user');
-    roleIds = roleDefault ? [Number(roleDefault.id)] : [];
+    if (roleDefault) inputAkses = { ...input, role_ids: [roleDefault.id] };
   }
-  if (!roleIds.length) {
-    throw new AppError(400, 'PERAN_WAJIB', 'Pilih minimal satu peran untuk pengguna.');
-  }
+  const akses = await parseAksesPengguna(inputAkses);
 
   const ada = await cariUserByEmail(email);
   if (ada) throw new AppError(409, 'EMAIL_SUDAH_DIPAKAI', 'Email tersebut sudah terdaftar.');
-
-  const roles = await Promise.all(roleIds.map((id) => cariRoleById(id)));
-  if (roles.some((role) => !role)) {
-    throw new AppError(400, 'PERAN_TIDAK_VALID', 'Salah satu peran yang dipilih tidak ditemukan.');
-  }
 
   const user = await buatUser({
     email,
     name: nama,
     passwordHash: await hashPassword(sandi),
-    role: roles[0].slug,
-    roles: roles.map((role) => role.slug),
-    aktif: input.aktif === true || input.aktif === '1' || input.aktif === 'on'
+    aktif: input.aktif === true || input.aktif === '1' || input.aktif === 'on',
+    akses: {
+      roleIds: akses.roleIds,
+      bidangIds: akses.bidangIds,
+      roleBidang: akses.roleBidang
+    }
   });
 
   await catatAksi(
     aktor,
     'admin.user.create',
-    `Membuat pengguna ${email} dengan peran ${roles.map((role) => role.slug).join(', ')}`,
+    `Membuat pengguna ${email} dengan ${ringkasAksesUntukAudit(akses)}`,
     meta
   );
   return user;
@@ -243,33 +393,29 @@ export const perbaruiUser = async (id, input, meta, aktor) => {
   const email = emailValid(input.email);
   const nama = teks(input.name, 'Nama', { max: 150 });
   const aktif = input.aktif === true || input.aktif === '1' || input.aktif === 'on';
-  const roleIds = idRoleDariInput(input.role_ids);
-  if (!roleIds.length) {
-    throw new AppError(400, 'PERAN_WAJIB', 'Pilih minimal satu peran untuk pengguna.');
-  }
-
-  const roles = await Promise.all(roleIds.map((roleId) => cariRoleById(roleId)));
-  if (roles.some((role) => !role)) {
-    throw new AppError(400, 'PERAN_TIDAK_VALID', 'Salah satu peran yang dipilih tidak ditemukan.');
-  }
+  const akses = await parseAksesPengguna(input);
 
   if (Number(user.id) === Number(aktor?.id) && !aktif) {
     throw new AppError(400, 'AKUN_SENDIRI', 'Anda tidak dapat menonaktifkan akun sendiri.');
   }
-  await pastikanBukanAdminTerakhir(user, roleIds, aktif);
+  await pastikanBukanAdminTerakhir(user, akses.roleIds, aktif);
 
   try {
     await perbaruiUserAdmin(userId, { email, name: nama, aktif });
   } catch (galat) {
     tanganiEmailGanda(galat);
   }
-  await simpanPeranUser(userId, roleIds);
+  await simpanAksesUser(userId, {
+    roleIds: akses.roleIds,
+    bidangIds: akses.bidangIds,
+    roleBidang: akses.roleBidang
+  });
   if (!aktif) await cabutSesiUser(userId);
 
   await catatAksi(
     aktor,
     'admin.user.update',
-    `Memperbarui pengguna ${email}; peran ${roles.map((role) => role.slug).join(', ')}; ${aktif ? 'aktif' : 'nonaktif'}`,
+    `Memperbarui pengguna ${email}; ${ringkasAksesUntukAudit(akses)}; ${aktif ? 'aktif' : 'nonaktif'}`,
     meta
   );
   return cariUserAdminById(userId);
@@ -434,6 +580,74 @@ export const hapusPermissionData = async (id, meta, aktor) => {
   }
   await hapusPermission(permissionId);
   await catatAksi(aktor, 'admin.permission.delete', `Menghapus izin ${permission.slug}`, meta);
+};
+
+// ---------------------------------------------------------------------------
+// Bidang
+// ---------------------------------------------------------------------------
+export const ambilDaftarBidang = () => daftarBidang();
+
+export const ambilDetailBidang = async (id) => {
+  const bidang = await cariBidangById(idValid(id, 'ID bidang'));
+  if (!bidang) throw new AppError(404, 'BIDANG_TIDAK_DITEMUKAN', 'Bidang tidak ditemukan.');
+  const pemakai = await hitungPemakaiBidang(bidang.id);
+  return { bidang, ...pemakai };
+};
+
+export const buatBidangBaru = async (input, meta, aktor) => {
+  const kode = kodeBidangValid(input.kode);
+  const nama = teks(input.nama, 'Nama bidang', { max: 150 });
+  const deskripsi = teks(input.description, 'Deskripsi', { min: 0, max: 255, wajib: false });
+  const aktif = !(input.aktif === false || input.aktif === '0' || input.aktif === 0);
+  await cekKodeBidangUnik(kode);
+  const bidang = await buatBidang({
+    kode,
+    nama,
+    description: deskripsi || null,
+    aktif
+  });
+  await catatAksi(aktor, 'admin.bidang.create', `Membuat bidang ${kode} (${nama})`, meta);
+  return bidang;
+};
+
+export const perbaruiBidangData = async (id, input, meta, aktor) => {
+  const bidangId = idValid(id, 'ID bidang');
+  const bidangLama = await cariBidangById(bidangId);
+  if (!bidangLama) throw new AppError(404, 'BIDANG_TIDAK_DITEMUKAN', 'Bidang tidak ditemukan.');
+  const kode = kodeBidangValid(input.kode);
+  const nama = teks(input.nama, 'Nama bidang', { max: 150 });
+  const deskripsi = teks(input.description, 'Deskripsi', { min: 0, max: 255, wajib: false });
+  const aktif = !(input.aktif === false || input.aktif === '0' || input.aktif === 0);
+  await cekKodeBidangUnik(kode, bidangId);
+  await perbaruiBidang(bidangId, {
+    kode,
+    nama,
+    description: deskripsi || null,
+    aktif
+  });
+  await catatAksi(
+    aktor,
+    'admin.bidang.update',
+    `Memperbarui bidang ${kode} (${nama}); ${aktif ? 'aktif' : 'nonaktif'}`,
+    meta
+  );
+  return cariBidangById(bidangId);
+};
+
+export const hapusBidangData = async (id, meta, aktor) => {
+  const bidangId = idValid(id, 'ID bidang');
+  const bidang = await cariBidangById(bidangId);
+  if (!bidang) throw new AppError(404, 'BIDANG_TIDAK_DITEMUKAN', 'Bidang tidak ditemukan.');
+  const pemakai = await hitungPemakaiBidang(bidangId);
+  if (pemakai.jumlahUser > 0 || pemakai.jumlahRole > 0) {
+    throw new AppError(
+      409,
+      'BIDANG_DIPAKAI',
+      'Bidang masih dipakai pengguna atau peran khusus bidang dan tidak dapat dihapus.'
+    );
+  }
+  await hapusBidang(bidangId);
+  await catatAksi(aktor, 'admin.bidang.delete', `Menghapus bidang ${bidang.kode}`, meta);
 };
 
 // ---------------------------------------------------------------------------

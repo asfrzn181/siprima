@@ -22,23 +22,123 @@ const badgesPeran = (peran = []) =>
         .join('')}</span>`
     : '<span class="sub">-</span>';
 
+const badgesBidang = (bidang = []) =>
+  bidang.length
+    ? `<span class="daftar-badge">${bidang
+        .map(
+          (item) =>
+            `<span class="badge ${Number(item.aktif) === 1 ? 'info' : 'nonaktif'}">${esc(
+              item.nama || item.bidang_nama || item.kode || item.bidang_kode || ''
+            )} <span class="kode-slug">${esc(
+              item.kode || item.bidang_kode || ''
+            )}</span></span>`
+        )
+        .join('')}</span>`
+    : '<span class="sub">-</span>';
+
+const ringkasanPeranBidang = (aksesBidang = {}, semuaBidang = []) => {
+  const petaRole = aksesBidang?.roles_bidang || {};
+  const petaIzin = aksesBidang?.permissions_bidang || {};
+  const daftarKode = [...new Set([...Object.keys(petaRole), ...Object.keys(petaIzin)])];
+  if (!daftarKode.length) return '<span class="sub">Tidak ada peran khusus bidang</span>';
+  const namaByKode = new Map((semuaBidang || []).map((item) => [item.kode, item.nama]));
+  return daftarKode
+    .map(
+      (kode) => `<div style="margin-bottom:6px">
+        <strong>${esc(namaByKode.get(kode) || kode)}</strong> <span class="kode-slug">${esc(kode)}</span>
+        <div class="daftar-badge" style="margin-top:4px">${
+          (petaRole[kode] || [])
+            .map((slug) => `<span class="badge">${esc(slug)}</span>`)
+            .join('') || '<span class="sub">-</span>'
+        }</div>
+        ${
+          (petaIzin[kode] || []).length
+            ? `<div class="sub" style="margin-top:3px">Izin: ${petaIzin[kode]
+                .map((slug) => `<span class="kode-slug">${esc(slug)}</span>`)
+                .join(' ')}</div>`
+            : ''
+        }
+      </div>`
+    )
+    .join('');
+};
+
 const navAdmin = (aktif, izin, admin) => navigasiSso({ aktif, izin, admin });
 
 const bolehAksi = (izin, admin, slug) =>
   Boolean(admin) || (Array.isArray(izin) && izin.some((item) => item.slug === slug));
 
-const centangPeran = (semuaRole, terpilih = []) => {
+const centangPeran = (
+  semuaRole,
+  terpilih = [],
+  { nama = 'role_ids', kecualiAdmin = false } = {}
+) => {
   const dipilih = new Set((terpilih || []).map((id) => Number(id)));
-  return semuaRole
+  const daftar = (semuaRole || []).filter(
+    (role) => !(kecualiAdmin && role.slug === 'admin')
+  );
+  if (!daftar.length) return '<p class="sub">Tidak ada peran yang dapat dipilih.</p>';
+  return daftar
     .map(
       (role) => `
       <label class="centang">
-        <input type="checkbox" name="role_ids" value="${esc(role.id)}"${dipilih.has(Number(role.id)) ? ' checked' : ''}>
+        <input type="checkbox" name="${esc(nama)}" value="${esc(role.id)}"${
+          dipilih.has(Number(role.id)) ? ' checked' : ''
+        }>
         <span>${esc(role.name)} <span class="kode-slug">${esc(role.slug)}</span>${
           Number(role.is_system) === 1 ? ' <span class="badge info">sistem</span>' : ''
+        }${role.slug === 'admin' ? ' <span class="badge">selalu global</span>' : ''}</span>
+      </label>`
+    )
+    .join('');
+};
+
+const centangBidang = (semuaBidang = [], terpilih = []) => {
+  const dipilih = new Set((terpilih || []).map((id) => Number(id)));
+  if (!semuaBidang.length) {
+    return `<p class="sub">Belum ada master bidang. <a class="tautan" href="${esc(
+      urlSso('/admin/bidang/new')
+    )}">Tambah bidang</a> terlebih dahulu.</p>`;
+  }
+  return semuaBidang
+    .map(
+      (bidang) => `
+      <label class="centang">
+        <input type="checkbox" name="bidang_ids" value="${esc(bidang.id)}"${
+          dipilih.has(Number(bidang.id)) ? ' checked' : ''
+        }>
+        <span>${esc(bidang.nama)} <span class="kode-slug">${esc(bidang.kode)}</span>${
+          Number(bidang.aktif) === 1 ? '' : ' <span class="badge nonaktif">nonaktif</span>'
         }</span>
       </label>`
     )
+    .join('');
+};
+
+const pilihPeranBidang = (semuaBidang = [], semuaRole = [], peta = {}, terpilihBidang = []) => {
+  const petaAman = peta || {};
+  const idTerpilih = new Set((terpilihBidang || []).map((id) => Number(id)));
+  const bidangTampil = (semuaBidang || []).filter((bidang) => {
+    const dipilih = petaAman[String(bidang.id)] || petaAman[Number(bidang.id)] || [];
+    return Number(bidang.aktif) === 1 || idTerpilih.has(Number(bidang.id)) || dipilih.length > 0;
+  });
+  if (!bidangTampil.length) {
+    return '<p class="sub">Buat master bidang terlebih dahulu untuk memberi peran khusus bidang.</p>';
+  }
+  return bidangTampil
+    .map((bidang) => {
+      const terpilih = petaAman[String(bidang.id)] || petaAman[Number(bidang.id)] || [];
+      return `<details class="recovery" style="margin-top:10px;padding-top:8px">
+        <summary>${esc(bidang.nama)} <span class="kode-slug">${esc(bidang.kode)}</span>${
+          Number(bidang.aktif) === 1 ? '' : ' <span class="badge nonaktif">nonaktif</span>'
+        }</summary>
+        <div class="daftar-centang" style="margin-top:8px">${centangPeran(
+          semuaRole,
+          terpilih,
+          { nama: `role_bidang_${bidang.id}`, kecualiAdmin: true }
+        )}</div>
+      </details>`;
+    })
     .join('');
 };
 
@@ -91,6 +191,9 @@ export const halamanAdminDasbor = ({ ringkasan, izin = [], admin = false } = {})
       : '',
     bolehAksi(izin, admin, 'sso.roles.read')
       ? `<a class="btn sekunder" href="${esc(urlSso('/admin/roles'))}">Kelola peran &amp; izin</a>`
+      : '',
+    bolehAksi(izin, admin, 'sso.bidang.read')
+      ? `<a class="btn sekunder" href="${esc(urlSso('/admin/bidang'))}">Kelola bidang</a>`
       : ''
   ]
     .filter(Boolean)
@@ -103,7 +206,7 @@ export const halamanAdminDasbor = ({ ringkasan, izin = [], admin = false } = {})
     <div class="judul-baris">
       <div>
         <h1>Dasbor admin</h1>
-        <p class="sub">Kelola akun, peran, dan izin RBAC yang dibagikan ke aplikasi klien.</p>
+        <p class="sub">Kelola akun, peran, izin, dan bidang RBAC yang dibagikan ke aplikasi klien.</p>
       </div>
     </div>
     <div class="kartu-stat">
@@ -113,17 +216,18 @@ export const halamanAdminDasbor = ({ ringkasan, izin = [], admin = false } = {})
       <div class="stat"><span>2FA aktif</span><strong>${esc(ringkasan?.user?.totp ?? 0)}</strong></div>
       <div class="stat"><span>Peran</span><strong>${esc(ringkasan?.jumlahRole ?? 0)}</strong></div>
       <div class="stat"><span>Izin</span><strong>${esc(ringkasan?.jumlahIzin ?? 0)}</strong></div>
+      <div class="stat"><span>Bidang</span><strong>${esc(ringkasan?.jumlahBidang ?? 0)}</strong></div>
     </div>
     <div class="panel" style="margin-top:14px">
       <h2>Mulai kelola</h2>
-      <p class="sub">Akun pengguna dan hak aksesnya dikelola terpusat di SSO. Aplikasi klien cukup membaca klaim <span class="kode-slug">roles</span> dan <span class="kode-slug">permissions</span>.</p>
+      <p class="sub">Akun pengguna, hak akses, dan bidangnya dikelola terpusat di SSO. Aplikasi klien cukup membaca klaim <span class="kode-slug">roles</span>, <span class="kode-slug">permissions</span>, <span class="kode-slug">bidang</span>, <span class="kode-slug">roles_bidang</span>, dan <span class="kode-slug">permissions_bidang</span>.</p>
       <div class="aksi-baris">
         ${tautanAksi}
       </div>
     </div>
     <div class="panel">
-      <h2>RBAC terpusat</h2>
-      <p class="sub">Setiap pengguna dapat memiliki satu atau beberapa peran. Setiap peran berisi kumpulan izin dengan format <span class="kode-slug">aplikasi.modul.aksi</span>, misalnya <span class="kode-slug">siprima.surat.baca</span>. Peran <span class="kode-slug">admin</span> selalu memiliki seluruh izin.</p>
+      <h2>RBAC fleksibel + berbasis bidang</h2>
+      <p class="sub">Setiap pengguna dapat memiliki satu atau beberapa peran. Peran yang diberikan secara global berlaku di semua bidang. Peran yang dibatasi ke bidang tertentu (misalnya peran <span class="kode-slug">bidang</span> untuk bidang Mutasi) hanya memberi izin pada bidang tersebut. Peran <span class="kode-slug">admin</span> selalu global dan memiliki seluruh izin.</p>
     </div>
     `
   });
@@ -201,6 +305,7 @@ export const halamanAdminUsers = ({
           <tr>
             <th>Pengguna</th>
             <th>Peran</th>
+            <th>Bidang</th>
             <th>Status</th>
             <th>2FA</th>
             <th>Login terakhir</th>
@@ -216,6 +321,7 @@ export const halamanAdminUsers = ({
               <div class="sub">${esc(user.email)}</div>
             </td>
             <td>${badgesPeran(user.peran)}</td>
+            <td>${badgesBidang(user.bidang)}</td>
             <td>${
               Number(user.aktif) === 1
                 ? '<span class="badge aktif">Aktif</span>'
@@ -246,6 +352,7 @@ export const halamanAdminUsers = ({
 // ---------------------------------------------------------------------------
 export const halamanAdminUserBaru = ({
   semuaRole = [],
+  semuaBidang = [],
   nilai = {},
   izin = [],
   admin = false,
@@ -260,7 +367,7 @@ export const halamanAdminUserBaru = ({
     <div class="judul-baris">
       <div>
         <h1>Tambah pengguna</h1>
-        <p class="sub">Buat akun SSO baru dan pilih peran RBAC-nya.</p>
+        <p class="sub">Buat akun SSO baru, pilih bidangnya, dan tetapkan peran RBAC-nya.</p>
       </div>
       ${tombolKembali(urlSso('/admin/users'), 'Kembali')}
     </div>
@@ -287,9 +394,17 @@ export const halamanAdminUserBaru = ({
         <span>Akun aktif</span>
       </label>
       <div class="panel">
-        <h2>Peran</h2>
-        <p class="sub">Pilih minimal satu peran.</p>
+        <h2>Peran global</h2>
+        <p class="sub">Peran global berlaku di semua bidang. Pilih minimal satu peran (global atau peran khusus bidang di bawah).</p>
         <div class="daftar-centang">${centangPeran(semuaRole, nilai.role_ids || [])}</div>
+      </div>
+      <div class="panel">
+        <h2>Bidang &amp; peran khusus bidang</h2>
+        <p class="sub">Centang bidang keanggotaan pengguna. Peran khusus bidang hanya memberi izin ketika pengguna berada pada bidang tersebut, misalnya peran <span class="kode-slug">bidang</span> untuk bidang Mutasi.</p>
+        <label>Keanggotaan bidang</label>
+        <div class="daftar-centang">${centangBidang(semuaBidang, nilai.bidang_ids || [])}</div>
+        <label style="margin-top:14px">Peran per bidang</label>
+        ${pilihPeranBidang(semuaBidang, semuaRole, nilai.role_bidang || {}, nilai.bidang_ids || [])}
       </div>
       <div class="aksi-baris">
         <button type="submit">Simpan pengguna</button>
@@ -312,8 +427,18 @@ export const halamanAdminUserDetail = ({
 } = {}) => {
   const user = detail?.user || {};
   const semuaRole = detail?.semuaRole || [];
+  const semuaBidang = detail?.semuaBidang || [];
+  const aksesBidang = detail?.aksesBidang || {};
   const izinUser = detail?.izin || [];
-  const terpilih = (user.peran || []).map((role) => role.id);
+  const bidangUser = user.bidang || [];
+  const terpilih = (user.peran_global || []).map((role) => role.id);
+  const bidangIds = bidangUser.map((bidang) => bidang.id);
+  const petaPeranBidang = {};
+  for (const baris of detail?.peranBidang || []) {
+    const kunci = String(baris.bidang_id);
+    if (!petaPeranBidang[kunci]) petaPeranBidang[kunci] = [];
+    petaPeranBidang[kunci].push(baris.role_id);
+  }
   const bolehKelola = bolehAksi(izin, admin, 'sso.users.manage');
   return renderLayout({
     judul: `Pengguna ${user.name || ''}`,
@@ -343,7 +468,9 @@ export const halamanAdminUserDetail = ({
           : '<span class="badge">Tidak aktif</span>'
       }</strong></div>
       <div class="baris-info"><span>Login terakhir</span><strong>${esc(formatWaktu(user.last_login_at))}</strong></div>
-      <div class="baris-info"><span>Izin efektif</span><strong>${
+      <div class="baris-info"><span>Bidang</span><strong>${badgesBidang(bidangUser)}</strong></div>
+      <div class="baris-info"><span>Akses per bidang</span><strong>${ringkasanPeranBidang(aksesBidang, semuaBidang)}</strong></div>
+      <div class="baris-info"><span>Izin global</span><strong>${
         izinUser.length
           ? `<span class="daftar-badge">${izinUser
               .map((item) => `<span class="badge info">${esc(item.slug)}</span>`)
@@ -373,8 +500,13 @@ export const halamanAdminUserDetail = ({
           <input type="checkbox" name="aktif" value="1"${Number(user.aktif) === 1 ? ' checked' : ''}>
           <span>Akun aktif</span>
         </label>
-        <label style="margin-top:14px">Peran RBAC</label>
+        <label style="margin-top:14px">Peran global</label>
         <div class="daftar-centang">${centangPeran(semuaRole, terpilih)}</div>
+        <label style="margin-top:14px">Keanggotaan bidang</label>
+        <div class="daftar-centang">${centangBidang(semuaBidang, bidangIds)}</div>
+        <label style="margin-top:14px">Peran khusus bidang</label>
+        <p class="sub" style="margin-top:0">Peran di bawah hanya berlaku pada bidang tersebut. Peran <span class="kode-slug">admin</span> selalu global.</p>
+        ${pilihPeranBidang(semuaBidang, semuaRole, petaPeranBidang, bidangIds)}
         <div class="aksi-baris">
           <button type="submit">Simpan perubahan</button>
         </div>
@@ -427,7 +559,7 @@ export const halamanAdminRoles = ({ roles = [], izin = [], admin = false, pesan 
     <div class="judul-baris">
       <div>
         <h1>Peran &amp; izin</h1>
-        <p class="sub">Kelompokkan izin ke dalam peran, lalu tetapkan peran ke pengguna.</p>
+        <p class="sub">Kelompokkan izin ke dalam peran, lalu tetapkan peran ke pengguna secara global atau khusus bidang tertentu lewat halaman pengguna.</p>
       </div>
       ${bolehKelola ? `<a class="btn" href="${esc(urlSso('/admin/roles/new'))}">Tambah peran</a>` : ''}
     </div>
@@ -787,6 +919,223 @@ export const halamanAdminPermissionDetail = ({
       <div class="baris-info"><span>Deskripsi</span><strong>${esc(permission.description || '-')}</strong></div>
     </div>
     <div class="panel"><h2>Akses lihat saja</h2><p class="sub">Anda dapat melihat izin, tetapi tidak memiliki izin untuk mengubahnya.</p></div>`
+    }
+    `
+  });
+};
+
+// ---------------------------------------------------------------------------
+// Bidang
+// ---------------------------------------------------------------------------
+export const halamanAdminBidang = ({
+  bidang = [],
+  izin = [],
+  admin = false,
+  pesan = '',
+  galat = ''
+} = {}) => {
+  const bolehKelola = bolehAksi(izin, admin, 'sso.bidang.manage');
+  return renderLayout({
+    judul: 'Bidang',
+    ukuran: 'lebar-penuh',
+    nav: navAdmin('bidang', izin, admin),
+    isi: `
+    <div class="judul-baris">
+      <div>
+        <h1>Bidang</h1>
+        <p class="sub">Master bidang untuk RBAC berbasis bidang. Pengguna dan peran dapat dibatasi ke bidang tertentu.</p>
+      </div>
+      ${bolehKelola ? `<a class="btn" href="${esc(urlSso('/admin/bidang/new'))}">Tambah bidang</a>` : ''}
+    </div>
+    ${pesanAlert(pesan, 'sukses')}
+    ${pesanAlert(galat)}
+
+    <div class="tabel-gulir">
+      ${
+        bidang.length
+          ? `<table class="tabel">
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Nama bidang</th>
+            <th>Deskripsi</th>
+            <th>Pengguna</th>
+            <th>Peran khusus</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${bidang
+            .map(
+              (item) => `<tr>
+            <td><span class="kode-slug">${esc(item.kode)}</span></td>
+            <td><strong>${esc(item.nama)}</strong></td>
+            <td>${esc(item.description || '-')}</td>
+            <td>${esc(item.jumlah_user ?? 0)}</td>
+            <td>${esc(item.jumlah_role ?? 0)}</td>
+            <td>${
+              Number(item.aktif) === 1
+                ? '<span class="badge aktif">Aktif</span>'
+                : '<span class="badge nonaktif">Nonaktif</span>'
+            }</td>
+            <td><a class="tautan" href="${esc(urlSso(`/admin/bidang/${item.id}`))}">Detail</a></td>
+          </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>`
+          : '<div class="tidak-ada">Belum ada bidang. Tambahkan master bidang terlebih dahulu.</div>'
+      }
+    </div>
+    `
+  });
+};
+
+export const halamanAdminBidangBaru = ({
+  nilai = {},
+  izin = [],
+  admin = false,
+  csrf,
+  galat = ''
+} = {}) => {
+  const aktifDefault = !(nilai.aktif === '0' || nilai.aktif === 0 || nilai.aktif === false);
+  return renderLayout({
+    judul: 'Tambah bidang',
+    ukuran: 'lebar-penuh',
+    nav: navAdmin('bidang', izin, admin),
+    isi: `
+    <div class="judul-baris">
+      <div>
+        <h1>Tambah bidang</h1>
+        <p class="sub">Buat master bidang baru untuk pembatasan akses berbasis bidang.</p>
+      </div>
+      ${tombolKembali(urlSso('/admin/bidang'), 'Kembali')}
+    </div>
+    ${pesanAlert(galat)}
+    <form method="post" action="${esc(urlSso('/admin/bidang/new'))}" autocomplete="off">
+      ${inputTersembunyi({ _csrf: csrf })}
+      <div class="form-dua">
+        <div>
+          <label for="bidang-kode">Kode bidang</label>
+          <input id="bidang-kode" name="kode" type="text" maxlength="40" required pattern="[A-Za-z0-9][A-Za-z0-9_-]{1,39}" value="${esc(nilai.kode || '')}" placeholder="MUTASI">
+          <p class="sub" style="margin:6px 0 0">Disimpan dalam huruf kapital, 2-40 karakter. Contoh: MUTASI, KEUANGAN, SEK.</p>
+        </div>
+        <div>
+          <label for="bidang-nama">Nama bidang</label>
+          <input id="bidang-nama" name="nama" type="text" maxlength="150" required value="${esc(nilai.nama || '')}" placeholder="Bidang Mutasi">
+        </div>
+        <div class="penuh">
+          <label for="bidang-desc">Deskripsi</label>
+          <textarea id="bidang-desc" name="description" maxlength="255">${esc(nilai.description || '')}</textarea>
+        </div>
+      </div>
+      <label class="centang" style="margin-top:14px">
+        <input type="checkbox" name="aktif" value="1"${aktifDefault ? ' checked' : ''}>
+        <span>Bidang aktif</span>
+      </label>
+      <p class="sub" style="margin-top:6px">Bidang nonaktif tidak ikut dihitung pada klaim OIDC pengguna.</p>
+      <div class="aksi-baris">
+        <button type="submit">Simpan bidang</button>
+        <a class="btn sekunder" href="${esc(urlSso('/admin/bidang'))}">Batal</a>
+      </div>
+    </form>
+    `
+  });
+};
+
+export const halamanAdminBidangDetail = ({
+  data,
+  izin = [],
+  admin = false,
+  csrf,
+  pesan = '',
+  galat = ''
+} = {}) => {
+  const bidang = data?.bidang || {};
+  const jumlahUser = Number(data?.jumlahUser || 0);
+  const jumlahRole = Number(data?.jumlahRole || 0);
+  const bolehKelola = bolehAksi(izin, admin, 'sso.bidang.manage');
+  const aktif = Number(bidang.aktif) === 1;
+  const terpakai = jumlahUser > 0 || jumlahRole > 0;
+  return renderLayout({
+    judul: `Bidang ${bidang.nama || ''}`,
+    ukuran: 'lebar-penuh',
+    nav: navAdmin('bidang', izin, admin),
+    isi: `
+    <div class="judul-baris">
+      <div>
+        <h1>${esc(bidang.nama || 'Bidang')}</h1>
+        <p class="sub"><span class="kode-slug">${esc(bidang.kode || '')}</span> · ${
+          aktif ? '<span class="badge aktif">Aktif</span>' : '<span class="badge nonaktif">Nonaktif</span>'
+        }</p>
+      </div>
+      ${tombolKembali(urlSso('/admin/bidang'), 'Kembali ke daftar')}
+    </div>
+    ${pesanAlert(pesan, 'sukses')}
+    ${pesanAlert(galat)}
+
+    ${
+      bolehKelola
+        ? `
+    <form method="post" action="${esc(urlSso(`/admin/bidang/${bidang.id}`))}" autocomplete="off">
+      ${inputTersembunyi({ _csrf: csrf })}
+      <div class="panel" style="margin-top:14px">
+        <h2>Data bidang</h2>
+        <div class="form-dua">
+          <div>
+            <label for="bidang-edit-kode">Kode bidang</label>
+            <input id="bidang-edit-kode" name="kode" type="text" maxlength="40" required pattern="[A-Za-z0-9][A-Za-z0-9_-]{1,39}" value="${esc(bidang.kode || '')}">
+          </div>
+          <div>
+            <label for="bidang-edit-nama">Nama bidang</label>
+            <input id="bidang-edit-nama" name="nama" type="text" maxlength="150" required value="${esc(bidang.nama || '')}">
+          </div>
+          <div class="penuh">
+            <label for="bidang-edit-desc">Deskripsi</label>
+            <textarea id="bidang-edit-desc" name="description" maxlength="255">${esc(bidang.description || '')}</textarea>
+          </div>
+        </div>
+        <label class="centang" style="margin-top:14px">
+          <input type="checkbox" name="aktif" value="1"${aktif ? ' checked' : ''}>
+          <span>Bidang aktif</span>
+        </label>
+        <div class="aksi-baris">
+          <button type="submit">Simpan perubahan</button>
+          <a class="btn sekunder" href="${esc(urlSso('/admin/bidang'))}">Batal</a>
+        </div>
+      </div>
+    </form>
+
+    <div class="panel">
+      <h2>Penggunaan &amp; hapus bidang</h2>
+      <div class="baris-info"><span>Pengguna terdaftar</span><strong>${esc(jumlahUser)}</strong></div>
+      <div class="baris-info"><span>Penugasan peran khusus bidang</span><strong>${esc(jumlahRole)}</strong></div>
+      <p class="sub" style="margin-top:12px">${
+        terpakai
+          ? 'Bidang masih dipakai pengguna atau peran khusus bidang. Lepaskan dari pengguna terlebih dahulu sebelum menghapus.'
+          : 'Bidang tidak dipakai dan dapat dihapus permanen.'
+      }</p>
+      ${
+        terpakai
+          ? ''
+          : `<form method="post" action="${esc(urlSso(`/admin/bidang/${bidang.id}/hapus`))}">
+        ${inputTersembunyi({ _csrf: csrf })}
+        <button type="submit" class="bahaya">Hapus bidang</button>
+      </form>`
+      }
+    </div>`
+        : `
+    <div class="panel" style="margin-top:14px">
+      <h2>Data bidang</h2>
+      <div class="baris-info"><span>Kode</span><strong><span class="kode-slug">${esc(bidang.kode || '')}</span></strong></div>
+      <div class="baris-info"><span>Nama</span><strong>${esc(bidang.nama || '-')}</strong></div>
+      <div class="baris-info"><span>Deskripsi</span><strong>${esc(bidang.description || '-')}</strong></div>
+      <div class="baris-info"><span>Status</span><strong>${aktif ? 'Aktif' : 'Nonaktif'}</strong></div>
+      <div class="baris-info"><span>Pengguna terdaftar</span><strong>${esc(jumlahUser)}</strong></div>
+      <div class="baris-info"><span>Penugasan peran khusus bidang</span><strong>${esc(jumlahRole)}</strong></div>
+    </div>
+    <div class="panel"><h2>Akses lihat saja</h2><p class="sub">Anda dapat melihat bidang, tetapi tidak memiliki izin untuk mengubahnya.</p></div>`
     }
     `
   });

@@ -6,7 +6,8 @@ const tautan = (href, label, aktif) =>
 export const navigasiSso = ({ aktif = '', izin = [], admin = false } = {}) => {
   const slugs = new Set((izin || []).map((item) => item.slug));
   const boleh = (nama) => admin || slugs.has(nama);
-  const adminAny = boleh('sso.users.read') || boleh('sso.roles.read');
+  const adminAny =
+    boleh('sso.users.read') || boleh('sso.roles.read') || boleh('sso.bidang.read');
   const bagian = [tautan(urlSso('/account'), 'Akun', aktif === 'akun')];
 
   if (adminAny) {
@@ -15,6 +16,11 @@ export const navigasiSso = ({ aktif = '', izin = [], admin = false } = {}) => {
   if (boleh('sso.users.read')) {
     bagian.push(
       tautan(urlSso('/admin/users'), 'Pengguna', String(aktif).startsWith('pengguna'))
+    );
+  }
+  if (boleh('sso.bidang.read')) {
+    bagian.push(
+      tautan(urlSso('/admin/bidang'), 'Bidang', String(aktif).startsWith('bidang'))
     );
   }
   if (boleh('sso.roles.read')) {

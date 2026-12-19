@@ -1,5 +1,9 @@
 import { cariUserById } from '../repositories/user.repository.js';
-import { izinUser, peranUser } from '../repositories/rbac.repository.js';
+import {
+  aksesBidangUser,
+  izinUser,
+  peranGlobalUser
+} from '../repositories/rbac.repository.js';
 
 // Account model untuk oidc-provider. `sub` adalah id numerik pengguna SSO
 // sebagai string; klien aplikasi menyimpannya sebagai identitas eksternal.
@@ -27,12 +31,16 @@ export const cariAkun = async (_ctx, sub) => {
           : Math.floor(Date.now() / 1000);
       }
       if (daftarScope.has('roles')) {
-        const [peran, izin] = await Promise.all([
-          peranUser(user.id),
-          izinUser(user.id)
+        const [peran, izin, aksesBidang] = await Promise.all([
+          peranGlobalUser(user.id),
+          izinUser(user.id),
+          aksesBidangUser(user.id)
         ]);
-        hasil.roles = peran.length ? peran.map((item) => item.slug) : [user.role || 'user'];
+        hasil.roles = peran.map((item) => item.slug);
         hasil.permissions = izin.map((item) => item.slug);
+        hasil.bidang = aksesBidang.bidang;
+        hasil.roles_bidang = aksesBidang.roles_bidang;
+        hasil.permissions_bidang = aksesBidang.permissions_bidang;
       }
       return hasil;
     }

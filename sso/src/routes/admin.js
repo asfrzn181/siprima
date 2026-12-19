@@ -9,18 +9,23 @@ import {
 import { wajibIzin, wajibLogin } from '../middleware/akses.js';
 import { urlSso } from '../views/layout.js';
 import {
+  ambilDaftarBidang,
   ambilDaftarPermission,
   ambilDaftarRole,
   ambilDaftarUser,
+  ambilDetailBidang,
   ambilDetailPermission,
   ambilDetailRole,
   ambilDetailUser,
+  buatBidangBaru,
   buatPermissionBaru,
   buatRoleBaru,
   buatUserBaru,
   cabutSemuaSesiPengguna,
+  hapusBidangData,
   hapusPermissionData,
   hapusRoleData,
+  perbaruiBidangData,
   perbaruiPermissionData,
   perbaruiRoleData,
   perbaruiUser,
@@ -29,6 +34,9 @@ import {
   ringkasanAdmin
 } from '../services/admin.service.js';
 import {
+  halamanAdminBidang,
+  halamanAdminBidangBaru,
+  halamanAdminBidangDetail,
   halamanAdminDasbor,
   halamanAdminPermissionDetail,
   halamanAdminPermissions,
@@ -54,7 +62,10 @@ const PESAN = Object.freeze({
   'role-dihapus': 'Peran berhasil dihapus.',
   'izin-dibuat': 'Izin berhasil ditambahkan.',
   'izin-disimpan': 'Izin berhasil disimpan.',
-  'izin-dihapus': 'Izin berhasil dihapus.'
+  'izin-dihapus': 'Izin berhasil dihapus.',
+  'bidang-dibuat': 'Bidang berhasil dibuat.',
+  'bidang-disimpan': 'Bidang berhasil disimpan.',
+  'bidang-dihapus': 'Bidang berhasil dihapus.'
 });
 
 const pesanQuery = (req) => PESAN[String(req.query?.pesan || '')] || '';
@@ -63,6 +74,17 @@ const arrayBody = (nilai) => {
   if (Array.isArray(nilai)) return nilai;
   if (nilai === undefined || nilai === null || nilai === '') return [];
   return [nilai];
+};
+
+const roleBidangDariBody = (body = {}) => {
+  const hasil = {};
+  for (const [kunci, nilai] of Object.entries(body || {})) {
+    const cocok = /^role_bidang_(\d+)$/.exec(kunci);
+    if (!cocok) continue;
+    const daftar = arrayBody(nilai);
+    if (daftar.length) hasil[cocok[1]] = daftar;
+  }
+  return hasil;
 };
 
 const adminKonteks = (req) => ({ izin: req.izin, admin: req.admin });
@@ -82,7 +104,10 @@ export const buatAdminRouter = () => {
   // -------------------------------------------------------------------------
   // Dasbor
   // -------------------------------------------------------------------------
-  router.get('/admin', wajibIzin(['sso.users.read', 'sso.roles.read']), async (req, res, next) => {
+  router.get(
+    '/admin',
+    wajibIzin(['sso.users.read', 'sso.roles.read', 'sso.bidang.read']),
+    async (req, res, next) => {
     try {
       const ringkasan = await ringkasanAdmin();
       return html(
@@ -115,15 +140,16 @@ export const buatAdminRouter = () => {
 
   router.get('/admin/users/new', wajibIzin('sso.users.manage'), async (req, res, next) => {
     try {
-      const semuaRole = await ambilDaftarRole();
+      const [semuaRole, semuaBidang] = await Promise.all([ambilDaftarRole(), ambilDaftarBidang()]);
       const roleDefault = semuaRole.filter((role) => role.slug === 'user').map((role) => role.id);
       return html(
         res,
         halamanAdminUserBaru({
           semuaRole,
+          semuaBidang,
           ...adminKonteks(req),
           csrf: req.csrfToken,
-          nilai: { role_ids: roleDefault }
+          nilai: { role_ids: roleDefault, bidang_ids: [], role_bidang: {} }
         })
       );
     } catch (galat) {
@@ -132,10 +158,13 @@ export const buatAdminRouter = () => {
   });
 
   router.post('/admin/users/new', formParser, wajibIzin('sso.users.manage'), async (req, res, next) => {
+    const roleBidang = roleBidangDariBody(req.body);
     const nilai = {
       name: req.body?.name,
       email: req.body?.email,
       role_ids: arrayBody(req.body?.role_ids),
+      bidang_ids: arrayBody(req.body?.bidang_ids),
+      role_bidang: roleBidang,
       aktif: req.body?.aktif === '1'
     };
     try {
@@ -146,6 +175,8 @@ export const buatAdminRouter = () => {
           email: req.body?.email,
           password: req.body?.password,
           role_ids: arrayBody(req.body?.role_ids),
+          bidang_ids: arrayBody(req.body?.bidang_ids),
+          role_bidang: roleBidang,
           aktif: req.body?.aktif === '1'
         },
         metaReq(req),
@@ -155,11 +186,15 @@ export const buatAdminRouter = () => {
     } catch (galat) {
       try {
         return await tanganiGalatForm(res, galat, async (status, pesan) => {
-          const semuaRole = await ambilDaftarRole();
+          const [semuaRole, semuaBidang] = await Promise.all([
+            ambilDaftarRole(),
+            ambilDaftarBidang()
+          ]);
           return html(
             res,
             halamanAdminUserBaru({
               semuaRole,
+              semuaBidang,
               ...adminKonteks(req),
               csrf: req.csrfToken,
               nilai,
@@ -206,7 +241,9 @@ export const buatAdminRouter = () => {
           name: req.body?.name,
           email: req.body?.email,
           aktif: req.body?.aktif === '1',
-          role_ids: arrayBody(req.body?.role_ids)
+          role_ids: arrayBody(req.body?.role_ids),
+          bidang_ids: arrayBody(req.body?.bidang_ids),
+          role_bidang: roleBidangDariBody(req.body)
         },
         metaReq(req),
         req.sesi
@@ -543,6 +580,148 @@ export const buatAdminRouter = () => {
         try {
           return await tanganiGalatForm(res, galat, async (status, pesan) =>
             tampilkanPermissionDetail(req, res, req.params.id, { galat: pesan, status })
+          );
+        } catch (eror) {
+          return next(eror);
+        }
+      }
+    }
+  );
+
+  // -------------------------------------------------------------------------
+  // Bidang
+  // -------------------------------------------------------------------------
+  router.get('/admin/bidang', wajibIzin('sso.bidang.read'), async (req, res, next) => {
+    try {
+      const bidang = await ambilDaftarBidang();
+      return html(
+        res,
+        halamanAdminBidang({
+          bidang,
+          ...adminKonteks(req),
+          pesan: pesanQuery(req)
+        })
+      );
+    } catch (galat) {
+      return next(galat);
+    }
+  });
+
+  router.get('/admin/bidang/new', wajibIzin('sso.bidang.manage'), async (req, res, next) => {
+    try {
+      return html(
+        res,
+        halamanAdminBidangBaru({
+          ...adminKonteks(req),
+          csrf: req.csrfToken,
+          nilai: {}
+        })
+      );
+    } catch (galat) {
+      return next(galat);
+    }
+  });
+
+  router.post('/admin/bidang/new', formParser, wajibIzin('sso.bidang.manage'), async (req, res, next) => {
+    const nilai = {
+      kode: req.body?.kode,
+      nama: req.body?.nama,
+      description: req.body?.description,
+      aktif: req.body?.aktif === '1' ? '1' : '0'
+    };
+    try {
+      verifikasiCsrf(req);
+      await buatBidangBaru(
+        {
+          ...nilai,
+          aktif: req.body?.aktif === '1'
+        },
+        metaReq(req),
+        req.sesi
+      );
+      return res.redirect(303, `${urlSso('/admin/bidang')}?pesan=bidang-dibuat`);
+    } catch (galat) {
+      try {
+        return await tanganiGalatForm(res, galat, async (status, pesan) =>
+          html(
+            res,
+            halamanAdminBidangBaru({
+              ...adminKonteks(req),
+              csrf: req.csrfToken,
+              nilai,
+              galat: pesan
+            }),
+            status
+          )
+        );
+      } catch (eror) {
+        return next(eror);
+      }
+    }
+  });
+
+  const tampilkanBidangDetail = async (req, res, id, { pesan = '', galat = '', status = 200 } = {}) => {
+    const data = await ambilDetailBidang(id);
+    return html(
+      res,
+      halamanAdminBidangDetail({
+        data,
+        ...adminKonteks(req),
+        csrf: req.csrfToken,
+        pesan,
+        galat
+      }),
+      status
+    );
+  };
+
+  router.get('/admin/bidang/:id', wajibIzin('sso.bidang.read'), async (req, res, next) => {
+    try {
+      return await tampilkanBidangDetail(req, res, req.params.id, { pesan: pesanQuery(req) });
+    } catch (galat) {
+      return next(galat);
+    }
+  });
+
+  router.post('/admin/bidang/:id', formParser, wajibIzin('sso.bidang.manage'), async (req, res, next) => {
+    try {
+      verifikasiCsrf(req);
+      await perbaruiBidangData(
+        req.params.id,
+        {
+          kode: req.body?.kode,
+          nama: req.body?.nama,
+          description: req.body?.description,
+          aktif: req.body?.aktif === '1'
+        },
+        metaReq(req),
+        req.sesi
+      );
+      return res.redirect(303, `${urlSso(`/admin/bidang/${req.params.id}`)}?pesan=bidang-disimpan`);
+    } catch (galat) {
+      try {
+        return await tanganiGalatForm(res, galat, async (status, pesan) =>
+          tampilkanBidangDetail(req, res, req.params.id, { galat: pesan, status })
+        );
+      } catch (eror) {
+        return next(eror);
+      }
+    }
+  });
+
+  router.post(
+    '/admin/bidang/:id/hapus',
+    formParser,
+    wajibIzin('sso.bidang.manage'),
+    async (req, res, next) => {
+      try {
+        verifikasiCsrf(req);
+        await hapusBidangData(req.params.id, metaReq(req), req.sesi);
+        return res.redirect(303, `${urlSso('/admin/bidang')}?pesan=bidang-dihapus`);
+      } catch (galat) {
+        try {
+          return await tanganiGalatForm(res, galat, async (status, pesan) =>
+            tampilkanBidangDetail(req, res, req.params.id, { galat: pesan, status })
           );
         } catch (eror) {
           return next(eror);

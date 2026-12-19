@@ -1,6 +1,6 @@
 import { ambilTokenSesi, pastikanCsrf } from '../utils/http.js';
 import { sesiSaatIni } from '../services/auth.service.js';
-import { izinUser, peranUser } from '../repositories/rbac.repository.js';
+import { izinUser, peranGlobalUser } from '../repositories/rbac.repository.js';
 import { urlSso } from '../views/layout.js';
 import { halamanGalat } from '../views/pages.js';
 
@@ -26,7 +26,7 @@ export const wajibIzin = (izin) => async (req, res, next) => {
     if (!req.izin) {
       const [daftarIzin, peran] = await Promise.all([
         izinUser(req.sesi.id),
-        peranUser(req.sesi.id)
+        peranGlobalUser(req.sesi.id)
       ]);
       req.izin = daftarIzin;
       req.admin = peran.some((role) => role.slug === 'admin');

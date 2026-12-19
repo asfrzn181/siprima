@@ -110,6 +110,9 @@ export const halamanOtp = ({
 export const halamanAkun = ({
   user,
   peran = [],
+  peranGlobal = null,
+  bidang = [],
+  aksesBidang = {},
   izin = [],
   admin = false,
   totpEnabled = false,
@@ -119,20 +122,61 @@ export const halamanAkun = ({
   galat = '',
   totpTersedia = true
 } = {}) => {
-  const daftarPeran =
-    Array.isArray(peran) && peran.length
+  const daftarPeranGlobal = Array.isArray(peranGlobal)
+    ? peranGlobal
+    : Array.isArray(peran)
       ? peran
       : user?.role
         ? [{ slug: user.role, name: user.role }]
         : [];
   const daftarIzin = Array.isArray(izin) ? izin : [];
+  const daftarBidang = Array.isArray(bidang) ? bidang : [];
+  const petaRoleBidang = aksesBidang?.roles_bidang || {};
+  const petaIzinBidang = aksesBidang?.permissions_bidang || {};
+  const namaBidang = new Map(daftarBidang.map((item) => [item.kode, item.nama]));
+  const badgePeranGlobal = daftarPeranGlobal
+    .map((role) => `<span class="badge">${esc(role.name || role.slug)}</span>`)
+    .join('');
+  const badgePeranBidang = Object.entries(petaRoleBidang)
+    .flatMap(([kode, daftar]) =>
+      (daftar || []).map(
+        (slug) =>
+          `<span class="badge info" title="Khusus bidang ${esc(namaBidang.get(kode) || kode)}">${esc(
+            slug
+          )} @ ${esc(kode)}</span>`
+      )
+    )
+    .join('');
+  const semuaBadgePeran =
+    badgePeranGlobal || badgePeranBidang
+      ? `${badgePeranGlobal}${badgePeranBidang}`
+      : '<span class="badge">user</span>';
+  const badgeBidang = daftarBidang
+    .map(
+      (item) =>
+        `<span class="badge ${Number(item.aktif) === 1 ? 'info' : 'nonaktif'}">${esc(
+          item.nama || item.kode
+        )} <span class="kode-slug">${esc(item.kode)}</span></span>`
+    )
+    .join('');
+  const izinBidangHtml = Object.entries(petaIzinBidang)
+    .map(
+      ([kode, daftar]) => `
+          <div style="margin-top:6px">
+            <span class="sub">Khusus ${esc(namaBidang.get(kode) || kode)} (<span class="kode-slug">${esc(kode)}</span>):</span>
+            <span class="daftar-badge" style="margin-top:3px">${(daftar || [])
+              .map((slug) => `<span class="badge info">${esc(slug)}</span>`)
+              .join('')}</span>
+          </div>`
+    )
+    .join('');
   return renderLayout({
     judul: 'Akun saya',
     ukuran: 'lebar',
     nav: navigasiSso({ aktif: 'akun', izin: daftarIzin, admin }),
     isi: `
     <h1>Akun saya</h1>
-    <p class="sub">Kelola profil, peran, dan keamanan akun SSO Anda.</p>
+    <p class="sub">Kelola profil, peran, bidang, dan keamanan akun SSO Anda.</p>
     ${pesanAlert(pesan, 'sukses')}
     ${pesanAlert(galat)}
 
@@ -144,16 +188,35 @@ export const halamanAkun = ({
         <span>Peran</span>
         <strong>
           <span class="daftar-badge">
-            ${daftarPeran.map((role) => `<span class="badge">${esc(role.name || role.slug)}</span>`).join('') || '<span class="badge">user</span>'}
+            ${semuaBadgePeran}
           </span>
+        </strong>
+      </div>
+      <div class="baris-info">
+        <span>Bidang</span>
+        <strong>
+          ${
+            badgeBidang
+              ? `<span class="daftar-badge">${badgeBidang}</span>`
+              : '<span class="sub">Belum terdaftar di bidang</span>'
+          }
         </strong>
       </div>
       <div class="baris-info">
         <span>Izin efektif</span>
         <strong>
           ${
-            daftarIzin.length
-              ? `<span class="daftar-badge">${daftarIzin.map((item) => `<span class="badge info" title="${esc(item.name || '')}">${esc(item.slug)}</span>`).join('')}</span>`
+            daftarIzin.length || izinBidangHtml
+              ? `${
+                  daftarIzin.length
+                    ? `<span class="daftar-badge">${daftarIzin
+                        .map(
+                          (item) =>
+                            `<span class="badge info" title="${esc(item.name || '')}">${esc(item.slug)}</span>`
+                        )
+                        .join('')}</span>`
+                    : '<span class="sub">Tidak ada izin global</span>'
+                }${izinBidangHtml}`
               : '<span class="sub">Belum ada izin khusus</span>'
           }
         </strong>
@@ -302,7 +365,7 @@ const DESKRIPSI_SCOPE = {
   openid: 'Memverifikasi identitas dasar akun Anda (sub).',
   profile: 'Melihat nama, nama pengguna, dan waktu pembaruan profil.',
   email: 'Melihat alamat email dan status verifikasinya.',
-  roles: 'Melihat peran dan izin akses Anda di SSO.',
+  roles: 'Melihat peran, izin akses, dan bidang RBAC Anda di SSO.',
   offline_access: 'Tetap mengakses akun saat Anda tidak sedang aktif (refresh token).'
 };
 
@@ -312,8 +375,11 @@ const LABEL_CLAIM = {
   preferred_username: 'Nama pengguna',
   email: 'Email',
   email_verified: 'Status verifikasi email',
-  roles: 'Peran',
-  permissions: 'Izin akses',
+  roles: 'Peran global',
+  permissions: 'Izin akses global',
+  bidang: 'Bidang',
+  roles_bidang: 'Peran khusus bidang',
+  permissions_bidang: 'Izin akses khusus bidang',
   updated_at: 'Waktu pembaruan profil'
 };
 

@@ -82,6 +82,9 @@ const tampilkanAkun = async (req, res, sesi, tambahan = {}) => {
     halamanAkun({
       user: ringkasan.user,
       peran: ringkasan.peran,
+      peranGlobal: ringkasan.peranGlobal,
+      bidang: ringkasan.bidang,
+      aksesBidang: ringkasan.aksesBidang,
       izin: ringkasan.izin,
       admin: ringkasan.admin,
       totpEnabled: ringkasan.totpEnabled,
