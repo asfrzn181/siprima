@@ -369,6 +369,23 @@ button { font: inherit; cursor: pointer; }
 
 .stack { display: grid; gap: var(--sp-3); margin-top: var(--sp-5); }
 
+.auth-sso { display: grid; gap: var(--sp-3); margin-top: var(--sp-4); }
+.auth-sso .button { width: 100%; text-decoration: none; }
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--muted);
+  font-size: 13px;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
 /* ---------------------------------------------------------------- app shell */
 
 .app-shell { display: flex; min-height: 100vh; }

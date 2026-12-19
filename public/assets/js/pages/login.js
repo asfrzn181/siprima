@@ -1,4 +1,4 @@
-import { login, verifyRecovery, verifyTotp } from '../api/client.js';
+import { login, ssoStatus, verifyRecovery, verifyTotp } from '../api/client.js';
 
 const loginForm = document.querySelector('#login-form');
 const otpForm = document.querySelector('#otp-form');
@@ -6,8 +6,24 @@ const panel = [loginForm, otpForm];
 
 const loginError = document.querySelector('#login-error');
 const otpError = document.querySelector('#otp-error');
+const ssoError = document.querySelector('#sso-error');
+const ssoArea = document.querySelector('#sso-area');
+const ssoLink = document.querySelector('#sso-login');
 const otpToggle = document.querySelector('#otp-recovery-toggle');
 const otpBack = document.querySelector('#otp-back');
+
+const PESAN_SSO = {
+  sso_peran:
+    'Akun SSO Anda belum memiliki peran SiPrima. Minta admin SSO menetapkan peran admin, operator, pimpinan, atau bidang.',
+  sso_bidang:
+    'Bidang akun SSO Anda belum terdaftar atau tidak aktif di SiPrima. Minta admin menambahkan bidang tersebut di Master Bidang SiPrima.',
+  sso_akun: 'Akun SSO belum dapat ditautkan ke akun SiPrima. Hubungi admin SiPrima.',
+  sso_email: 'Akun SSO tidak memiliki email yang dapat ditautkan ke SiPrima.',
+  sso_dibatalkan: 'Masuk dengan SSO dibatalkan.',
+  sso_nonaktif:
+    'Akun SiPrima atau integrasi SSO sedang tidak aktif. Gunakan login lokal atau hubungi admin.',
+  sso_gagal: 'Masuk dengan SSO gagal. Silakan coba lagi atau gunakan login lokal.'
+};
 
 let challengeToken = '';
 let modePemulihan = false;
@@ -61,7 +77,7 @@ if (togglePassword && inputPassword) {
 
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  sembunyikanError(loginError, otpError);
+  sembunyikanError(loginError, otpError, ssoError);
   const email = loginForm.elements.email.value.trim();
   const password = loginForm.elements.password.value;
   if (!email || !password) {
@@ -128,3 +144,24 @@ otpBack.addEventListener('click', () => {
   aturModePemulihan(false);
   tampilkan(loginForm);
 });
+
+const halaman = new URL(window.location.href);
+const kodeGalatSso = halaman.searchParams.get('sso_error');
+if (kodeGalatSso) {
+  tampilError(ssoError, PESAN_SSO[kodeGalatSso] || PESAN_SSO.sso_gagal);
+  halaman.searchParams.delete('sso_error');
+  window.history.replaceState(null, '', `${halaman.pathname}${halaman.search}${halaman.hash}`);
+}
+
+const jalurDasar = (() => {
+  const jalur = new URL('.', document.baseURI).pathname;
+  return jalur === '/' ? '' : jalur.replace(/\/+$/, '');
+})();
+
+ssoStatus()
+  .then((status) => {
+    if (!status?.enabled) return;
+    if (ssoLink) ssoLink.href = `${jalurDasar}/api/auth/sso/login`;
+    if (ssoArea) ssoArea.hidden = false;
+  })
+  .catch(() => {});

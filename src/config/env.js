@@ -44,6 +44,18 @@ const skema = z.object({
   PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(1440).default(30),
   AUTH_EXPOSE_RESET_TOKEN: boolean(false),
 
+  // Integrasi SSO OIDC terpusat. Nonaktif secara bawaan agar login lokal
+  // tetap berjalan sampai konfigurasi SSO_* diisi.
+  SSO_ENABLED: boolean(false),
+  SSO_ISSUER: z.string().default('http://localhost:3100/sso'),
+  SSO_CLIENT_ID: z.string().default(''),
+  SSO_CLIENT_SECRET: z.string().default(''),
+  SSO_REDIRECT_URI: z.string().default(''),
+  SSO_SCOPE: z.string().default('openid profile email roles'),
+  SSO_COOKIE_SECRET: z.string().default(''),
+  SSO_AUTO_PROVISION: boolean(true),
+  SSO_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(8000),
+
   // Autentikasi dua faktor TOTP (Google Authenticator).
   // TOTP_ENABLED=false mematikan fitur sepenuhnya (kill switch).
   TOTP_ENABLED: boolean(false),
@@ -107,8 +119,50 @@ if (hasil.data.TOTP_ENABLED) {
 
 const data = hasil.data;
 
+const rapikanUrl = (nilai) => String(nilai || '').trim().replace(/\/+$/, '');
+const ssoIssuer = rapikanUrl(data.SSO_ISSUER);
+
+const tautanSsoValid = (nilai) => {
+  try {
+    const url = new URL(nilai);
+    return ['http:', 'https:'].includes(url.protocol);
+  } catch {
+    return false;
+  }
+};
+
+let ssoRedirectUri = String(data.SSO_REDIRECT_URI || '').trim();
+if (data.SSO_ENABLED) {
+  if (!tautanSsoValid(ssoIssuer)) {
+    throw new Error('Konfigurasi environment tidak valid:\n- SSO_ISSUER harus URL http/https yang valid.');
+  }
+  if (!String(data.SSO_CLIENT_ID || '').trim()) {
+    throw new Error('Konfigurasi environment tidak valid:\n- SSO_CLIENT_ID wajib diisi saat SSO_ENABLED=true.');
+  }
+  if (!ssoRedirectUri) {
+    ssoRedirectUri = `${rapikanUrl(data.APP_BASE_URL)}/api/auth/sso/callback`;
+  }
+  if (!tautanSsoValid(ssoRedirectUri)) {
+    throw new Error(
+      'Konfigurasi environment tidak valid:\n- SSO_REDIRECT_URI harus URL http/https yang valid.'
+    );
+  }
+  if (String(data.SSO_COOKIE_SECRET || '').trim().length < 32) {
+    throw new Error(
+      'Konfigurasi environment tidak valid:\n- SSO_COOKIE_SECRET wajib minimal 32 karakter saat SSO_ENABLED=true.'
+    );
+  }
+  const scope = data.SSO_SCOPE.split(/\s+/).filter(Boolean);
+  if (!scope.includes('openid')) {
+    throw new Error('Konfigurasi environment tidak valid:\n- SSO_SCOPE wajib memuat "openid".');
+  }
+}
+
 export const env = Object.freeze({
   ...data,
+  SSO_ISSUER: ssoIssuer,
+  SSO_REDIRECT_URI: ssoRedirectUri,
+  SSO_COOKIE_SECRET: String(data.SSO_COOKIE_SECRET || '').trim(),
   akarProyek,
   folderPublic: path.join(akarProyek, 'public'),
   produksi: data.NODE_ENV === 'production',

@@ -16,6 +16,7 @@ const petaUser = (row, izin = []) => {
     role,
     roleId: Number(row.role_id) || null,
     bidang: row.bidang_kode || '',
+    ssoSub: row.sso_sub || null,
     aksesData,
     aktif: row.aktif === 1,
     totpEnabled: row.totp_enabled === 1,
@@ -59,6 +60,15 @@ export const cariUserByEmail = async (email) => {
   return { ...petaUser(row, await ambilIzin(row.role_id)), passwordHash: row.password_hash };
 };
 
+// Mencari akun lokal yang sudah ditautkan ke identitas SSO (`sub`).
+export const cariUserBySsoSub = async (ssoSub) => {
+  const sub = String(ssoSub || '').trim();
+  if (!sub) return null;
+  const row = await one(`${dasarUser} WHERE u.sso_sub = ? LIMIT 1`, [sub]);
+  if (!row) return null;
+  return { ...petaUser(row, await ambilIzin(row.role_id)), passwordHash: row.password_hash };
+};
+
 export const daftarUser = async () => {
   const rows = await query(`${dasarUser} ORDER BY u.nama ASC`);
   return Promise.all(rows.map(async (row) => petaUser(row, await ambilIzin(row.role_id))));
@@ -67,19 +77,46 @@ export const daftarUser = async () => {
 export const simpanUser = async (data) => {
   const roleId = await ambilRoleId(data.role);
   if (!roleId) throw new Error(`Peran tidak dikenal: ${data.role}`);
+  const kolom = ['email', 'password_hash', 'nama', 'role_id', 'bidang_kode', 'aktif'];
+  const nilai = [
+    String(data.email || '').trim().toLowerCase(),
+    data.passwordHash,
+    data.nama,
+    roleId,
+    data.bidang ? String(data.bidang).trim() : null,
+    data.aktif ? 1 : 0
+  ];
+  // `sso_sub` hanya disertakan bila akun berasal/ditautkan ke SSO agar insert
+  // akun lokal lama tetap kompatibel sebelum migrasi 016 dijalankan.
+  if (data.ssoSub) {
+    kolom.push('sso_sub');
+    nilai.push(String(data.ssoSub).trim());
+  }
   const hasil = await query(
-    `INSERT INTO users (email, password_hash, nama, role_id, bidang_kode, aktif)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO users (${kolom.join(', ')}) VALUES (${kolom.map(() => '?').join(', ')})`,
+    nilai
+  );
+  return cariUser(hasil.insertId);
+};
+
+// Sinkronisasi profil akun yang masuk lewat SSO: tautkan sub, perbarui nama,
+// peran, dan bidang. Kata sandi lokal dan status aktif tidak diubah.
+export const perbaruiAkunSso = async (id, data) => {
+  const roleId = await ambilRoleId(data.role);
+  if (!roleId) throw new Error(`Peran tidak dikenal: ${data.role}`);
+  await query(
+    `UPDATE users
+        SET sso_sub = ?, nama = ?, role_id = ?, bidang_kode = ?
+      WHERE id = ?`,
     [
-      String(data.email || '').trim().toLowerCase(),
-      data.passwordHash,
+      String(data.ssoSub || '').trim(),
       data.nama,
       roleId,
       data.bidang ? String(data.bidang).trim() : null,
-      data.aktif ? 1 : 0
+      id
     ]
   );
-  return cariUser(hasil.insertId);
+  return cariUser(id);
 };
 
 export const ubahUser = async (id, data) => {

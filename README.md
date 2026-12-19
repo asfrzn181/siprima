@@ -99,11 +99,78 @@ Semua konfigurasi runtime dibaca di `src/config/env.js`; koneksi database juga m
 | `TOTP_ENCRYPTION_KEY`   | kunci AES-256-GCM 32 byte (hex 64 karakter/base64); wajib saat TOTP aktif |
 | `TOTP_ISSUER`           | nama penerbit di aplikasi autentikator (default `SiPrima`) |
 | `TOTP_ENFORCE`          | `off`/`optional`/`admin`/`semua` (default `optional`)    |
+| `SSO_ENABLED`           | aktifkan login SSO OIDC (default `false`; login lokal tetap ada) |
+| `SSO_ISSUER`            | issuer SSO, mis. `http://localhost:3100/sso`            |
+| `SSO_CLIENT_ID`         | client ID OIDC SiPrima                                  |
+| `SSO_CLIENT_SECRET`     | client secret OIDC (dikirim via HTTP Basic saat menukar code) |
+| `SSO_REDIRECT_URI`      | kosong = `APP_BASE_URL + /api/auth/sso/callback`        |
+| `SSO_SCOPE`             | scope OIDC (default `openid profile email roles`)       |
+| `SSO_COOKIE_SECRET`     | rahasia enkripsi cookie state/nonce/PKCE (min. 32 karakter, wajib saat SSO aktif) |
+| `SSO_AUTO_PROVISION`    | buat akun lokal otomatis dari akun SSO (default `true`) |
+| `SSO_TIMEOUT_MS`        | batas waktu request ke SSO (default 8000 ms)            |
 | `UPLOAD_DIR`            | folder scan privat, **di luar public_html**             |
 | `BACKUP_DIR`            | folder snapshot job `export_snapshot`                   |
 | `LOG_DIR`               | folder log error                                        |
 
 Lihat `.env.example` untuk daftar lengkap (rate limit, trust proxy, reset password, cron).
+
+## Integrasi SSO OIDC (opsional)
+
+SiPrima dapat memakai SSO terpusat di folder `sso/` (OpenID Connect Authorization Code + PKCE S256). Integrasi **nonaktif secara default** (`SSO_ENABLED=false`); login lokal tetap tersedia dan tidak dihapus.
+
+Cara kerja singkat:
+
+1. Halaman login memanggil `GET /api/auth/sso/status`; tombol **Masuk dengan SSO** muncul bila `enabled: true`.
+2. `GET /api/auth/sso/login` membuat `state`, `nonce`, dan PKCE verifier, menyimpannya di cookie terenkripsi AES-256-GCM (`siprima_sso_state`), lalu mengarahkan browser ke `${SSO_ISSUER}/auth`.
+3. Callback `GET /api/auth/sso/callback` menukar `code` di `${SSO_ISSUER}/token`, memverifikasi ID token RS256 memakai JWKS `${SSO_ISSUER}/jwks` (`iss`, `aud`, `nonce`, `exp`, `iat`, `sub`), lalu:
+   - mencari akun lokal lewat `users.sso_sub` (migrasi `016_sso.sql`), atau menautkan lewat email yang sama;
+   - bila belum ada dan `SSO_AUTO_PROVISION=true`, membuat akun lokal dengan kata sandi acak (tidak diketahui pengguna; akun hanya masuk via SSO);
+   - menyinkronkan nama, peran, dan bidang lokal dari klaim SSO;
+   - membuat sesi SiPrima biasa (cookie `siprima_session`) lalu mengarahkan ke dashboard (atau halaman surat keluar untuk peran `bidang`).
+4. Galat diarahkan kembali ke `index.html?sso_error=<kode>` dengan pesan yang mudah dipahami.
+
+Pemetaan peran SSO ke peran lokal SiPrima (prioritas `admin` > `operator` > `pimpinan` > `bidang`):
+
+- Peran global SSO (`roles`) berlaku untuk seluruh aplikasi.
+- Bila tidak ada peran global yang dikenali, peran khusus bidang (`roles_bidang`) dipakai untuk bidang yang ada di klaim `bidang`.
+- Peran `bidang` memilih kode bidang dari klaim `bidang`/`roles_bidang` yang terdaftar dan aktif di `master_bidang` SiPrima. Bila tidak ada, login ditolak dengan kode `sso_bidang`.
+- Akun SSO tanpa peran yang dikenali (mis. hanya `user`) ditolak dengan kode `sso_peran`; minta admin SSO menetapkan peran.
+
+Konfigurasi `.env` SiPrima:
+
+```dotenv
+SSO_ENABLED=true
+SSO_ISSUER=http://localhost:3100/sso
+SSO_CLIENT_ID=siprima
+SSO_CLIENT_SECRET=<secret dari perintah client:create di folder sso/>
+SSO_REDIRECT_URI=http://localhost:3000/api/auth/sso/callback
+SSO_SCOPE=openid profile email roles
+SSO_COOKIE_SECRET=<acak minimal 32 karakter>
+SSO_AUTO_PROVISION=true
+SSO_TIMEOUT_MS=8000
+```
+
+Kode galat callback: `sso_peran`, `sso_bidang`, `sso_akun`, `sso_email`, `sso_dibatalkan`, `sso_nonaktif`, `sso_gagal`.
+
+Langkah mencoba lokal:
+
+1. Jalankan migrasi SiPrima: `npm run migrate` (menambahkan kolom `users.sso_sub`).
+2. Jalankan server SSO dan daftarkan klien SiPrima (dari folder `sso/`):
+   ```bash
+   npm run client:create -- --id siprima --name "SiPrima" --redirect-uri http://localhost:3000/api/auth/sso/callback
+   ```
+   Salin `client secret` yang ditampilkan ke `SSO_CLIENT_SECRET` di `.env` SiPrima.
+3. Isi konfigurasi `SSO_*` di `.env` SiPrima, lalu jalankan ulang SiPrima (`npm run dev`).
+4. Buka `http://localhost:3000`, klik **Masuk dengan SSO**, masuk dengan akun SSO yang memiliki peran `admin`/`operator`/`pimpinan`/`bidang`.
+5. Untuk produksi, daftarkan ulang `--redirect-uri` sesuai `APP_BASE_URL` (mis. `https://domain-anda/siprima/api/auth/sso/callback`) dan sesuaikan `SSO_ISSUER`/`SSO_REDIRECT_URI`.
+
+Endpoint tambahan:
+
+| Metode | Endpoint                  | Keterangan                                      |
+| ------ | ------------------------- | ----------------------------------------------- |
+| GET    | `/api/auth/sso/status`    | publik; `{ enabled: boolean }`                  |
+| GET    | `/api/auth/sso/login`     | memulai alur OIDC (+ PKCE)                      |
+| GET    | `/api/auth/sso/callback`  | menerima `code`/`state` dari SSO, membuat sesi  |
 
 ## Migrasi & seed
 
@@ -212,6 +279,7 @@ Catatan:
 | Metode       | Endpoint                                                             | Akses                          |
 | ------------ | -------------------------------------------------------------------- | ------------------------------ |
 | GET          | `/api/auth/csrf`                                                     | publik (token CSRF)            |
+| GET          | `/api/auth/sso/status`, `/sso/login`, `/sso/callback`                | publik (integrasi SSO OIDC)    |
 | POST         | `/api/auth/login`, `/register`, `/refresh`, `/logout`                | publik/login + rate limit      |
 | POST         | `/api/auth/password/forgot`, `/password/reset`                       | publik + rate limit            |
 | PUT          | `/api/auth/password`                                                 | login, izin `sandi.ubah`       |

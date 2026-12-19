@@ -61,7 +61,7 @@ export const profilPublik = (user) => ({
 // Sertakan pohon menu (parent/child) yang boleh dilihat sesuai izin profil.
 const denganMenu = async (profile) => ({ ...profile, menu: await menuUntukProfil(profile) });
 
-const buatSesiLogin = async (userId, { userAgent = '', ip = '' } = {}) => {
+export const buatSesiLogin = async (userId, { userAgent = '', ip = '' } = {}) => {
   const profil = await cariUser(userId);
   if (!profil || !profil.aktif) {
     throw galatLogin('Akun belum aktif atau profil belum disiapkan admin.');

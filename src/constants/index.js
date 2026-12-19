@@ -231,7 +231,8 @@ export const AKSI_AUDIT = Object.freeze({
   UBAH_SANDI: 'ubah kata sandi',
   AKTIFKAN_TOTP: 'aktifkan autentikasi dua faktor',
   NONAKTIFKAN_TOTP: 'nonaktifkan autentikasi dua faktor',
-  RESET_TOTP: 'reset autentikasi dua faktor'
+  RESET_TOTP: 'reset autentikasi dua faktor',
+  MASUK_SSO: 'masuk via SSO'
 });
 
 export const MIME_IZIN = Object.freeze(['application/pdf', 'image/jpeg', 'image/png']);

@@ -18,6 +18,7 @@ import {
   ubahSandi
 } from '../controllers/auth.controller.js';
 import { IZIN } from '../constants/index.js';
+import { ssoCallback, ssoLogin, ssoStatus } from '../controllers/sso.controller.js';
 import { wajibLogin } from '../middlewares/auth.js';
 import { verifikasiCsrf } from '../middlewares/csrf.js';
 import { batasiLogin, batasiTotp } from '../middlewares/rateLimit.js';
@@ -39,6 +40,10 @@ import {
 export const authRouter = Router();
 
 authRouter.get('/csrf', csrf);
+// Integrasi SSO OIDC (Authorization Code + PKCE). Login lokal tetap tersedia.
+authRouter.get('/sso/status', ssoStatus);
+authRouter.get('/sso/login', ssoLogin);
+authRouter.get('/sso/callback', ssoCallback);
 authRouter.post('/login', batasiLogin, verifikasiCsrf, validasi(skemaLogin), login);
 authRouter.post('/register', batasiLogin, verifikasiCsrf, validasi(skemaRegister), register);
 authRouter.post('/refresh', verifikasiCsrf, refresh);

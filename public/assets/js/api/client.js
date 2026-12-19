@@ -90,6 +90,8 @@ export const login = async (email, password) => {
   return data;
 };
 
+export const ssoStatus = () => api.get('/auth/sso/status');
+
 export const verifyTotp = (challengeToken, code) =>
   api.post('/auth/totp/verify', { challengeToken, code }, { tanpaLogoutSesi: true });
 

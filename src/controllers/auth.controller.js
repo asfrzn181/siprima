@@ -17,21 +17,12 @@ import {
   verifikasiTotp
 } from '../services/auth.service.js';
 import { kirimSukses } from '../utils/response.js';
-
-const opsiSesi = () => ({
-  httpOnly: true,
-  secure: env.produksi,
-  sameSite: 'lax',
-  path: '/',
-  maxAge: env.masaSesiMs
-});
+import { hapusSesi, pasangSesi } from '../utils/cookieSesi.js';
 
 const meta = (req) => ({
   userAgent: req.get('user-agent') || '',
   ip: req.ip || ''
 });
-
-const pasangSesi = (res, cookie) => res.cookie(env.SESSION_COOKIE_NAME, cookie, opsiSesi());
 
 export const login = async (req, res) => {
   const hasil = await loginService(req.body, meta(req));
@@ -51,7 +42,7 @@ export const login = async (req, res) => {
 
 export const logout = async (req, res) => {
   await logoutService(req.cookies?.[env.SESSION_COOKIE_NAME]);
-  res.clearCookie(env.SESSION_COOKIE_NAME, { ...opsiSesi(), maxAge: undefined });
+  hapusSesi(res);
   return kirimSukses(res, { message: 'Berhasil keluar.', data: null });
 };
 
@@ -70,7 +61,7 @@ export const register = async (req, res) =>
 
 export const refresh = async (req, res) => {
   const hasil = await refreshService(req.cookies?.[env.SESSION_COOKIE_NAME], meta(req));
-  res.cookie(env.SESSION_COOKIE_NAME, hasil.cookie, opsiSesi());
+  pasangSesi(res, hasil.cookie);
   return kirimSukses(res, {
     message: 'Sesi diperbarui.',
     data: { user: hasil.user, profile: hasil.profile }
