@@ -11,6 +11,15 @@ Database terpisah: SiPrima memakai `siprima`, SSO memakai `siprima_sso`.
 
 ## Menjalankan lokal
 
+### Perintah cepat dari root
+
+```powershell
+npm start          # SiPrima (port 3000)
+npm run start:sso  # SSO (port 3100)
+```
+
+Perintah lain dari root: `npm run dev`, `npm run dev:sso`, `npm test`, `npm run lint`, `npm run migrate`, `npm run seed`, `npm run sso:migrate`, `npm run sso:seed`.
+
 ### 1. SSO
 
 ```powershell
